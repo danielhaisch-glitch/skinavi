@@ -26,7 +26,7 @@ h1,h2,.sg{font-family:'Space Grotesk',Inter,sans-serif}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:14px 0 4px;padding-bottom:2px}
 .btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #D2DAE0;background:#fff;color:var(--ink);cursor:pointer;flex:none}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.btn.primary{background:var(--acc);border:0;color:#fff;border-radius:14px;min-height:50px;font-size:16px}
+.btn:disabled{opacity:.4;cursor:default}.btn.primary{background:var(--acc);border:0;color:#fff;border-radius:14px;min-height:50px;font-size:16px}
 .btn.ghost{border-radius:14px;min-height:50px}
 .tl{list-style:none;margin:12px 0 0;padding:0}.tl li{display:flex;gap:12px;align-items:flex-start;min-height:48px}
 .tl .rail{width:24px;display:flex;flex-direction:column;align-items:center;flex:none}.tl .dotv{width:14px;height:14px;border-radius:7px;box-sizing:border-box}.tl .line{width:2px;flex:1;min-height:30px;background:#D2DAE0}
@@ -47,6 +47,8 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
 .arw{background:none;border:0}.arw svg{filter:drop-shadow(0 1px 2px rgba(14,27,42,.35))}
 .hll[hidden]{display:none}
+.st.draft{color:#8A3200;background:#FFF1E8;padding:1px 6px;border-radius:6px}.st.ok{color:#1E7A4A}
+.savebar{display:flex;align-items:center;gap:12px;margin-top:14px}.savebar .primary{flex:1}.lnk{border:0;background:none;color:var(--mut);font:500 14px Inter,sans-serif;text-decoration:underline;min-height:44px;cursor:pointer}
 .tourbtn{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;padding:12px 14px;border-radius:16px;border:1.5px solid #D2DAE0;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:56px}.tourbtn>span{flex:1;display:flex;flex-direction:column}.tourbtn b{font-size:15px}.tourbtn small{font-size:12px;color:var(--mut)}
 .seg{display:flex;background:#E6EBEF;border-radius:12px;padding:3px;gap:2px}.seg button{flex:1;border:0;background:none;font:600 12px Inter,sans-serif;color:#4E5D6C;min-height:36px;border-radius:9px;cursor:pointer;padding:0 4px;white-space:nowrap}.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(14,27,42,.15)}
 .tc{display:flex;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-radius:18px;padding:12px;font:inherit;color:var(--ink);cursor:pointer;align-items:flex-start}.tc.on{box-shadow:inset 0 0 0 2px var(--acc)}
@@ -96,7 +98,7 @@ const PLACES=[['Hotel Fil Da Mont (Plan de Gralba)',11.7726,46.5336],['Wolkenste
 const DIFF={novice:'leicht',easy:'leicht',intermediate:'mittel',advanced:'schwer',connection:'Verbindung'};
 let HL=[],D,GR,SU,HU,LH,OUT,map,base,routeLayer,hutLayer,me;
 const PRESETS={or:{n:'Sellaronda orange',w:[['Wolkenstein',11.76798,46.55565],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Sellajoch',11.75779,46.50159]]},gr:{n:'Sellaronda grün',w:[['Sellajoch',11.75779,46.50159],['Arabba',11.87349,46.49539],['Corvara',11.87151,46.54874],['Wolkenstein',11.76798,46.55565]]}};
-var PL={warn:'',from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:'',preset:'or'};
+var PL={warn:'',from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:'',preset:null};
 const SEI=['Mont Sëuc','Sanon','Panorama','Laurin','Mezdì'];
 const GJ=()=>{const i=D.lifts.findIndex(l=>l[1].startsWith('Falzarego - Lagazuoi'));const v=(n,c)=>({k:'x',c,n:'über '+n,via:1});return [v('Wolkenstein',[11.76798,46.55565]),v('Corvara',[11.87151,46.54874]),v('Armentarola',[11.9534,46.5594]),...(i>=0?[{k:'l',i,n:'Lagazuoi (2.778 m)'}]:[]),v('Corvara',[11.87151,46.54874])]};
 const hlw=n=>{const i=HL.findIndex(h=>h.n===n);return i<0?null:{k:'p',i,n:HL[i].n}};
@@ -227,7 +229,7 @@ function planUI(){
  sStartTop.onchange=e=>{PL.start=+e.target.value;up()};
  const up=()=>{plan();draw();planUI()};
  const opt=(a,s)=>a.map((x,i)=>`<option value="${i}"${i===s?' selected':''}>${esc(x)}</option>`).join('');
- const title=routeById(PL.preset)?.n||(PL.wps.length?'Eigene Tour':'Noch nicht geplant');
+ const title=routeById(PL.preset)?.n||(PL.wps.length?'Eigene Tour':'Noch keine Runde');const dirty=isDirty(),hasR=PL.wps.length>0,dS=WEEK[CUR],saved=!!(dS.preset||(dS.wps&&dS.wps.length));
  const days=WEEK.map((d,i)=>`<button class="day${i===CUR?' cur':''}" data-day="${i}" aria-pressed="${i===CUR}"><b>Tag ${i+1}</b><span>${dLabel(d.date)}</span><small>${esc(dayTitle(d)||'offen')}</small></button>`).join('');
  const ok=PL.res&&PL.res.segs.length;const S=ok?stats():null;const buf=ok?990-PL.res.end:0;
  const dur=ok?PL.res.end-PL.start:0;
@@ -236,17 +238,18 @@ function planUI(){
   items.push(['end','Zurück: '+esc(PLACES[PL.to][0].replace(' (Plan de Gralba)','')),buf>=0?`${Math.round(buf)} Min. vor Liftschluss`:'nach Liftschluss!',PL.res.end]);
   const col={start:'background:#0E1B2A',wp:'background:#FF6A13',hut:'background:#fff;border:3px solid #8A5A2B',end:`background:${buf>=60?'#1E7A4A':buf>=20?'#C78500':'#D7263D'}`};
   tl='<ol class="tl">'+items.map((x,n)=>`<li><span class="rail"><span class="dotv" style="${col[x[0]]}"></span>${n<items.length-1?'<span class="line"></span>':''}</span><span class="txt"><b>${x[1]}</b><span>${esc(x[2])}${x[4]!=null?` <button class="rm" data-rm="${x[4]}" aria-label="Entfernen">entfernen</button>`:''}</span></span><span class="tm">${hm(x[3])}</span></li>`).join('')+'</ol>'}
- pPlan.innerHTML=`<div class="days">${days}</div>${PL.warn?`<p class="warn" role="alert">${esc(PL.warn)} <button class="rm" id="bWarn">OK</button></p>`:''}${PL.msg&&ok?`<p class="note" style="color:#1E7A4A;margin:0 0 6px">${esc(PL.msg)}</p>`:''}<div class="eyebrow">Tag ${CUR+1} · ${dLabel(WEEK[CUR].date)} · ab Hotel</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
- ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>`:`<p class="note">${esc(PL.msg||'Wähle unten eine Tour oder füge eine Piste hinzu.')}</p>`}
+ pPlan.innerHTML=`<div class="days">${days}</div>${PL.warn?`<p class="warn" role="alert">${esc(PL.warn)} <button class="rm" id="bWarn">OK</button></p>`:''}${PL.msg&&ok?`<p class="note" style="color:#1E7A4A;margin:0 0 6px">${esc(PL.msg)}</p>`:''}<div class="eyebrow">Tag ${CUR+1} · ${dLabel(WEEK[CUR].date)}${dirty&&hasR?' · <span class="st draft">Entwurf, nicht gespeichert</span>':saved?' · <span class="st ok">✓ gespeichert</span>':''}</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
+ ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>`:`<p class="note">${esc(PL.msg||`Für Tag ${CUR+1} ist noch keine Runde gespeichert. Wähle eine Tour aus den Vorschlägen oder füge Pisten und Hütten hinzu – danach speichern.`)}</p>`}
  <button class="tourbtn" id="bTours"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2550C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c3 0 3-5 6-5s3 5 6 5 2-3 4-3"/><circle cx="6" cy="7" r="2"/><path d="M14 4l3 3-3 3"/></svg><span><b>${PL.preset?'Andere Tour wählen':'Tourvorschläge ansehen'}</b><small>${ROUTES.length} Tagestouren · nach Länge filtern</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E5D6C" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+ ${dirty?`<div class="savebar"><button class="btn primary" id="bSave">${hasR?`Für Tag ${CUR+1} speichern`:`Tag ${CUR+1} leeren`}</button><button class="lnk" id="bDiscard">${saved?'Änderungen verwerfen':'Verwerfen'}</button></div>`:''}
  ${tl}
- <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn primary" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
- <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>
+  <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn ${dirty?'dark':'primary'}" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
+ <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>${saved&&!dirty?`<button class="demo" id="bClear">Runde von Tag ${CUR+1} entfernen</button>`:''}
  <details class="opts"><summary>Einstellungen</summary><div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label><label>Datum Tag ${CUR+1}<select id="sDate">${Array.from({length:12},(_,o)=>`<option value="${o-1}"${o-1===WEEK[CUR].date?' selected':''}>${dLabel(o-1)}</option>`).join('')}</select></label><label>Pisten<select id="sLvl">${opt(['nur leichte','leicht + mittel','alle'],PL.lvl)}</select></label></div><label style="display:none"></label><label class="chk"><input type="checkbox" id="sSun"${PL.sun?' checked':''}>Sonnige Pisten bevorzugen</label><p class="note">Tipp: Piste, Lift oder Hütte auf der Karte antippen, um sie als Ziel zu wählen. Fahrzeiten ohne Pausen, Liftschluss vorerst 16:30.</p><button class="btn" id="bShare" style="width:100%;margin-top:6px">Wochenplan auf anderes Gerät übertragen</button><p class="note">Die Woche wird auf diesem Gerät gespeichert. Mit dem Link übernimmst du sie z. B. vom iPad aufs Handy.</p></details>`;
  sFrom.onchange=e=>{PL.from=+e.target.value;up()};
  sDate.onchange=e=>{WEEK[CUR].date=+e.target.value;saveWeek();planUI()};bShare.onclick=shareWeek;
  for(const b of pPlan.querySelectorAll('[data-day]'))b.onclick=()=>{dayToPL(+b.dataset.day);saveWeek();plan();draw();planUI();document.querySelector('.sheet').scrollTop=0};sTo.onchange=e=>{PL.to=+e.target.value;up()};sLvl.onchange=e=>{PL.lvl=+e.target.value;up()};sSun.onchange=e=>{PL.sun=e.target.checked;up()};
- bTours.onclick=openTours;if(window.bWarn)bWarn.onclick=()=>{PL.warn='';planUI()};
+ bTours.onclick=openTours;if(window.bSave)bSave.onclick=()=>{saveDay();planUI()};if(window.bDiscard)bDiscard.onclick=()=>{delete DRAFTS[CUR];const c=CUR;CUR=-1;dayToPL(c);up()};if(window.bClear)bClear.onclick=()=>{clearDay();up()};if(window.bWarn)bWarn.onclick=()=>{PL.warn='';planUI()};
  for(const b of pPlan.querySelectorAll('[data-rm]'))b.onclick=()=>{PL.wps.splice(+b.dataset.rm,1);PL.preset=PL.wps.some(w=>w.via)?PL.preset:null;up()};
  bAdd.onclick=()=>{HLM='hl';hlv.classList.add('open');hlUI()};
  bHut.onclick=()=>{HLM='hut';hlv.classList.add('open');hlUI()};
@@ -284,12 +287,18 @@ const DAYS=6,D0=Date.UTC(2026,11,27),WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const dLabel=off=>{const d=new Date(D0+off*864e5);return WD[d.getUTCDay()]+' '+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'};
 let WEEK=null,CUR=0;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function defWeek(){return Array.from({length:DAYS},(_,i)=>({date:i,preset:['or','gr','mar','sei'][i]||null,wps:null,start:570,lvl:2,sun:true,from:0,to:0}))}
+function defWeek(){return Array.from({length:DAYS},(_,i)=>({date:i,preset:null,wps:null,start:570,lvl:2,sun:true,from:0,to:0}))}
 function loadWeek(){let w=null;const m=location.hash.match(/^#w=(.+)$/);if(m){try{w=JSON.parse(decodeURIComponent(escape(atob(m[1]))));PL.msg='Wochenplan übernommen.';history.replaceState(null,'',location.pathname)}catch(e){}}
- WEEK=(w&&w.days)||store.get('skinavi.week')||defWeek();CUR=(w?0:store.get('skinavi.cur'))||0;if(w)saveWeek()}
+ WEEK=(w&&w.days)||store.get('skinavi.week')||defWeek();CUR=(w?0:store.get('skinavi.cur'))||0;if(w){saveWeek();store.set('skinavi.wv',2)}else migrateWeek()}
+const DRAFTS={};
+function migrateWeek(){if(store.get('skinavi.wv')===2)return;const old=['or','gr','mar','sei'];WEEK.forEach((d,i)=>{if(d.preset&&d.preset===old[i]){d.preset=null;d.wps=null;d.sum=null}});store.set('skinavi.wv',2);saveWeek()}
+const norm=w=>JSON.stringify((w||[]).map(x=>[x.k,x.i??null,x.c??null]));
+function isDirty(){const d=WEEK[CUR];return norm(PL.wps)!==norm(d.wps&&d.wps.length?d.wps:(d.preset?(routeById(d.preset)?.b()||[]):[]))}
+function saveDay(){const d=WEEK[CUR];d.preset=PL.preset;d.wps=JSON.parse(JSON.stringify(PL.wps));if(PL.res&&PL.res.segs.length){const S=stats();d.sum={km:S.km,lifts:S.lifts,end:PL.res.end}}else d.sum=null;delete DRAFTS[CUR];saveWeek()}
+function clearDay(){const d=WEEK[CUR];d.preset=null;d.wps=null;d.sum=null;delete DRAFTS[CUR];PL.wps=[];PL.preset=null;PL.warn='';saveWeek()}
 function saveWeek(){store.set('skinavi.week',WEEK);store.set('skinavi.cur',CUR)}
-function dayToPL(i){const d=WEEK[i];CUR=i;Object.assign(PL,{start:d.start,lvl:d.lvl,sun:d.sun,from:d.from,to:d.to});if(d.wps)PL.wps=JSON.parse(JSON.stringify(d.wps)),PL.preset=d.preset;else if(d.preset)usePreset(d.preset);else{PL.wps=[];PL.preset=null}}
-function PLtoDay(){const d=WEEK[CUR];Object.assign(d,{preset:PL.preset,wps:JSON.parse(JSON.stringify(PL.wps)),start:PL.start,lvl:PL.lvl,sun:PL.sun,from:PL.from,to:PL.to});if(PL.res&&PL.res.segs.length){const S=stats();d.sum={km:S.km,lifts:S.lifts,end:PL.res.end}}else d.sum=null;saveWeek()}
+function dayToPL(i){if(WEEK[CUR]&&i!==CUR&&isDirty())DRAFTS[CUR]={preset:PL.preset,wps:JSON.parse(JSON.stringify(PL.wps))};const d=WEEK[i];CUR=i;PL.warn='';Object.assign(PL,{start:d.start,lvl:d.lvl,sun:d.sun,from:d.from,to:d.to});if(d.wps)PL.wps=JSON.parse(JSON.stringify(d.wps)),PL.preset=d.preset;else if(d.preset)usePreset(d.preset);else{PL.wps=[];PL.preset=null}if(DRAFTS[i]){PL.wps=DRAFTS[i].wps;PL.preset=DRAFTS[i].preset}}
+function PLtoDay(){const d=WEEK[CUR];Object.assign(d,{start:PL.start,lvl:PL.lvl,sun:PL.sun,from:PL.from,to:PL.to});if(!isDirty()&&PL.res&&PL.res.segs.length&&(d.preset||(d.wps&&d.wps.length))){const S=stats();d.sum={km:S.km,lifts:S.lifts,end:PL.res.end}}saveWeek()}
 function dayTitle(d){const R=routeById(d.preset);return (R&&(R.sn||R.n))||(d.wps&&d.wps.length?'Eigene Tour':'')}
 function shareWeek(){const data=btoa(unescape(encodeURIComponent(JSON.stringify({days:WEEK}))));const url=location.origin+location.pathname+'#w='+data;
  const done=()=>{PL.msg='Link kopiert – auf dem anderen Gerät öffnen, dann ist der Wochenplan dort.';planUI()};
