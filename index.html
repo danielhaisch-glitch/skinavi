@@ -32,7 +32,7 @@ h1,h2,.sg{font-family:'Space Grotesk',Inter,sans-serif}
 .tl .rail{width:24px;display:flex;flex-direction:column;align-items:center;flex:none}.tl .dotv{width:14px;height:14px;border-radius:7px;box-sizing:border-box}.tl .line{width:2px;flex:1;min-height:30px;background:#D2DAE0}
 .tl .txt{flex:1;display:flex;flex-direction:column}.tl .txt b{font-size:14px}.tl .txt span{font-size:12px;color:var(--mut)}.tl .tm{font-size:13px;font-weight:600}
 .tl .rm{border:0;background:none;color:var(--mut);font-size:13px;padding:0 0 0 6px;cursor:pointer;min-height:24px}
-.actions{display:flex;gap:10px;margin-top:14px}.actions .ghost{flex:1}.actions .primary{flex:2}
+.actions{display:flex;gap:10px;margin-top:14px}.actions .ghost{flex:1;padding:0 8px}.actions .primary{flex:1.6}
 .opts{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.opts summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 label{display:flex;flex-direction:column;font-size:13px;color:var(--mut);gap:4px}
 select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5px solid #D2DAE0;background:#fff;color:var(--ink);padding:0 10px}
@@ -43,6 +43,7 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 /* highlights overlay */
 #hlv{position:fixed;inset:0;background:var(--bg);z-index:1500;display:none;flex-direction:column}
 #hlv.open{display:flex}
+.hll[hidden]{display:none}
 .hlh{padding:calc(14px + env(safe-area-inset-top)) 20px 10px;display:flex;flex-direction:column;gap:10px}
 .hlh .r{display:flex;align-items:center;gap:10px}.hlh h1{margin:0;font-size:26px}.hlh .cnt{margin-left:auto;font-size:13px;color:var(--mut)}
 .back{width:44px;height:44px;border-radius:22px;border:0;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -137,7 +138,9 @@ function draw(){routeLayer.clearLayers();if(!PL.res)return;const e=GR.e;
 function summary(){if(!PL.res)return '';if(!PL.res.segs.length)return '<p class="note">Noch keine Route: wähle oben eine Runde oder füge ein Highlight hinzu.</p>';const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;
  for(const [i,t] of PL.res.segs){const k=e[i+2],fi=e[i+3];if(k===0){km+=e[i+4];if(sunAt(fi,t)>.5)sunm+=e[i+4]}if(k===1&&fi!==last)lifts++;if(k!==2)last=fi}
  return `<div class="figs"><div><b>${(km/1000).toFixed(1).replace('.',',')} km</b><span>Abfahrten</span></div><div><b>${lifts}</b><span>Lifte</span></div><div><b>${km?Math.round(100*sunm/km):0} %</b><span>Sonne</span></div><div><b>${hm(PL.res.end)}</b><span>zurück in ${esc(PLACES[PL.to][0])}</span></div></div>`}
-const AREAS=['Alle','Gröden','Alta Badia','Arabba','Fassatal','Schwarz'];let HLF='Alle';
+const AREAS=['Alle','Gröden','Alta Badia','Arabba','Fassatal','Schwarz'];let HLF='Alle',HLM='hl';
+function hutsOnRoute(){const e=GR.e,out=[];if(!PL.res||!PL.res.segs.length)return out;for(const [hi,h] of HU.entries()){let best=null;for(const [i,t] of PL.res.segs){if(e[i+2]===1)continue;const a=GR.xy[e[i]];const d=dm(h.c,a);if(d<120&&(!best||d<best.d))best={d,t}}if(best)out.push({...h,i:hi,t:best.t})}return out.sort((a,b)=>a.t-b.t)}
+function addHut(i){const h=HU[i];const on=hutsOnRoute().find(x=>x.i===i);let pos=PL.wps.length;if(on&&PL.res){for(let j=0;j<PL.res.wps.length;j++){if(PL.res.wpT[j]>on.t){pos=j;break}}}PL.wps.splice(pos,0,{k:'h',i,n:h.n})}
 function stats(){const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;for(const [i,t] of PL.res.segs){const k=e[i+2],fi=e[i+3];if(k===0){km+=e[i+4];if(sunAt(fi,t)>.5)sunm+=e[i+4]}if(k===1&&fi!==last)lifts++;if(k!==2)last=fi}return {km,sun:km?Math.round(100*sunm/km):0,lifts}}
 function sunbar(){const e=GR.e,segs=PL.res.segs;if(!segs.length)return '';const t0=PL.start,t1=PL.res.end,parts=[];let cur=null,from=t0;
  for(const [i,t] of segs){const st=e[i+2]===0?(sunAt(e[i+3],t)>.5?'s':'n'):(cur||'n');if(st!==cur){if(cur)parts.push([cur,t-from]);cur=st;from=t}}parts.push([cur,t1-from]);
@@ -161,24 +164,32 @@ function planUI(){
  ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>${sunbar()}`:`<p class="note">${esc(PL.msg||'Wähle eine Runde oder füge ein Highlight hinzu.')}</p>`}
  <div class="chips">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join('')}</div>
  ${tl}
- <div class="actions"><button class="btn ghost" id="bAdd">+ Ziel</button><button class="btn primary" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
+ <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn primary" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
  <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>
  <details class="opts"><summary>Einstellungen</summary><div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label><label style="grid-column:1/-1">Pisten<select id="sLvl">${opt(['nur leichte','leicht + mittel','alle'],PL.lvl)}</select></label></div><label class="chk"><input type="checkbox" id="sSun"${PL.sun?' checked':''}>Sonnige Pisten bevorzugen</label><p class="note">Tipp: Piste, Lift oder Hütte auf der Karte antippen, um sie als Ziel zu wählen. Fahrzeiten ohne Pausen, Liftschluss vorerst 16:30.</p></details>`;
  sFrom.onchange=e=>{PL.from=+e.target.value;up()};sTo.onchange=e=>{PL.to=+e.target.value;up()};sLvl.onchange=e=>{PL.lvl=+e.target.value;up()};sSun.onchange=e=>{PL.sun=e.target.checked;up()};
  for(const b of pPlan.querySelectorAll('[data-pre]'))b.onclick=()=>{usePreset(b.dataset.pre);up()};
  for(const b of pPlan.querySelectorAll('[data-rm]'))b.onclick=()=>{PL.wps.splice(+b.dataset.rm,1);PL.preset=PL.wps.some(w=>w.via)?PL.preset:null;up()};
- bAdd.onclick=()=>{hlv.classList.add('open');hlUI()};
+ bAdd.onclick=()=>{HLM='hl';hlv.classList.add('open');hlUI()};
+ bHut.onclick=()=>{HLM='hut';hlv.classList.add('open');hlUI()};
  bGo.onclick=()=>startNav(false);bDemo2.onclick=()=>startNav(true);
  if(PL.res&&routeLayer.getLayers().length)map.fitBounds(L.featureGroup(routeLayer.getLayers()).getBounds(),{paddingTopLeft:[20,70],paddingBottomRight:[20,20]});
 }
+function hutList(){const on=hutsOnRoute(),ids=new Set(on.map(x=>x.i));
+ const row=(h,t)=>{const sel=PL.wps.some(w=>w.k==='h'&&w.i===h.i);return `<li class="hlc${sel?' on':''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="tx"><b>${esc(h.n)}</b><span>${t!=null?(t>=705&&t<=795?'<b style="color:#E2550C">Mittag</b> · ':'')+'an der Route · ca. '+hm(t)+' Uhr':'abseits der Route'} · ${esc(h.ele)} m${h.oh?' · '+esc(h.oh):''}</span></span><button class="add" data-hut="${h.i}" aria-label="${esc(h.n)} ${sel?'entfernen':'hinzufügen'}">${sel?'✓':'+'}</button></li>`};
+ const rest=HU.map((h,i)=>({...h,i})).filter(h=>!ids.has(h.i)).sort((a,b)=>a.n.localeCompare(b.n));
+ return `<ul class="hll">${on.length?'<li class="note" style="padding:0 4px">An deiner Route, nach Uhrzeit</li>'+on.map(h=>row(h,h.t)).join(''):'<li class="note">Keine Hütte direkt an der Route.</li>'}<li class="note" style="padding:8px 4px 0">Weitere Hütten (Umweg)</li>${rest.map(h=>row(h,null)).join('')}</ul>`}
 function hlUI(){const COLHL={easy:'#1F6FD1',intermediate:'#D7263D',advanced:'#111'},CW={easy:'blau',intermediate:'rot',advanced:'schwarz'};
  const list=HL.map((h,i)=>({...h,i})).filter(h=>HLF==='Alle'||(HLF==='Schwarz'?h.d==='advanced':(HLF==='Fassatal'?/Fassa|Sellajoch/.test(h.a):h.a.startsWith(HLF))));
  const sel=PL.wps.filter(w=>w.k==='p').length;
- hlv.innerHTML=`<div class="hlh"><div class="r"><button class="back" id="hlBack" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Highlights</h1><span class="cnt">${sel} gewählt</span></div>
- <div class="fl">${AREAS.map(a=>`<button class="btn chip" data-f="${a}" aria-pressed="${HLF===a}">${a}</button>`).join('')}</div></div>
- <ul class="hll">${list.map(h=>{const on=PL.wps.some(w=>w.k==='p'&&w.i===h.i);return `<li class="hlc${on?' on':''}"><span class="dt" style="background:${COLHL[h.d]}${h.d==='advanced'?';box-shadow:0 0 0 1px #888':''}"></span><span class="tx"><b>${esc(h.n)}</b><span>${esc(h.a)} · ${esc(CW[h.d])}${h.ref?' · Nr. '+esc(h.ref):''}</span><span>${esc(h.b)}</span></span><button class="add" data-h="${h.i}" aria-label="${esc(h.n)} ${on?'entfernen':'hinzufügen'}">${on?'✓':'+'}</button></li>`}).join('')}</ul>
- <div class="hlf"><span class="tx"><b>${sel?`Tour mit ${sel} Highlight${sel>1?'s':''}`:'Noch keine Highlights'}</b><span>${PL.res&&PL.res.segs.length?'zurück '+hm(PL.res.end)+(990-PL.res.end>=0?' · '+Math.round(990-PL.res.end)+' Min. Puffer':' · nach Liftschluss!'):''}</span></span><button class="btn primary" id="hlOk" style="padding:0 20px">Übernehmen</button></div>`;
+ hlv.innerHTML=`<div class="hlh"><div class="r"><button class="back" id="hlBack" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${HLM==='hl'?'Highlights':'Hütten'}</h1><span class="cnt">${HLM==='hl'?sel+' gewählt':''}</span></div>
+ <div class="fl"><button class="btn chip" data-m="hl" aria-pressed="${HLM==='hl'}">Top-Pisten</button><button class="btn chip" data-m="hut" aria-pressed="${HLM==='hut'}">Hütten</button></div>
+${HLM==='hl'?`<div class="fl">${AREAS.map(a=>`<button class="btn chip" data-f="${a}" aria-pressed="${HLF===a}">${a}</button>`).join('')}</div>`:''}</div>
+ ${HLM==='hut'?hutList():''}<ul class="hll"${HLM==='hut'?' hidden':''}>${list.map(h=>{const on=PL.wps.some(w=>w.k==='p'&&w.i===h.i);return `<li class="hlc${on?' on':''}"><span class="dt" style="background:${COLHL[h.d]}${h.d==='advanced'?';box-shadow:0 0 0 1px #888':''}"></span><span class="tx"><b>${esc(h.n)}</b><span>${esc(h.a)} · ${esc(CW[h.d])}${h.ref?' · Nr. '+esc(h.ref):''}</span><span>${esc(h.b)}</span></span><button class="add" data-h="${h.i}" aria-label="${esc(h.n)} ${on?'entfernen':'hinzufügen'}">${on?'✓':'+'}</button></li>`}).join('')}</ul>
+ <div class="hlf"><span class="tx"><b>${HLM==='hut'?(PL.wps.filter(w=>w.k==='h').length?PL.wps.filter(w=>w.k==='h').length+' Hütte(n) in der Tour':'Noch keine Hütte gewählt'):sel?`Tour mit ${sel} Highlight${sel>1?'s':''}`:'Noch keine Highlights'}</b><span>${PL.res&&PL.res.segs.length?'zurück '+hm(PL.res.end)+(990-PL.res.end>=0?' · '+Math.round(990-PL.res.end)+' Min. Puffer':' · nach Liftschluss!'):''}</span></span><button class="btn primary" id="hlOk" style="padding:0 20px">Übernehmen</button></div>`;
  const close=()=>{hlv.classList.remove('open');planUI()};hlBack.onclick=close;hlOk.onclick=close;
+ for(const b of hlv.querySelectorAll('[data-m]'))b.onclick=()=>{HLM=b.dataset.m;hlUI()};
+ for(const b of hlv.querySelectorAll('[data-hut]'))b.onclick=()=>{const i=+b.dataset.hut,j=PL.wps.findIndex(w=>w.k==='h'&&w.i===i);if(j>=0)PL.wps.splice(j,1);else addHut(i);plan();draw();hlUI()};
  for(const b of hlv.querySelectorAll('[data-f]'))b.onclick=()=>{HLF=b.dataset.f;hlUI()};
  for(const b of hlv.querySelectorAll('[data-h]'))b.onclick=()=>{const i=+b.dataset.h,j=PL.wps.findIndex(w=>w.k==='p'&&w.i===i);if(j>=0)PL.wps.splice(j,1);else{PL.wps=PL.wps.filter(w=>!w.via);PL.preset=null;PL.wps.push({k:'p',i,n:HL[i].n})}plan();draw();hlUI()};
 }
