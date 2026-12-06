@@ -47,6 +47,7 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
 .arw{background:none;border:0}.arw svg{filter:drop-shadow(0 1px 2px rgba(14,27,42,.35))}
 .hll[hidden]{display:none}
+.hll .sec{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#E2550C;padding:6px 4px 0;list-style:none}
 .hlx{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}.hlx li{font-size:13px;line-height:1.35;padding-left:16px;position:relative;color:var(--ink)}.hlx li:before{content:'';position:absolute;left:2px;top:6px;width:7px;height:7px;border-radius:4px;background:#FF6A13}
 .tdesc{background:#F6F8FA;border-radius:14px;padding:12px 14px;margin:4px 0 0}.tdesc p{margin:0 0 8px;font-size:13px;color:var(--mut);line-height:1.4}.tdesc b{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#E2550C}
 .okmsg{background:#E7F5EC;color:#1E5E3A;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 10px}
@@ -224,7 +225,7 @@ function draw(){routeLayer.clearLayers();if(!PL.res)return;const e=GR.e;
   L.polyline([[a[1],a[0]],[b[1],b[0]]],{color:c,weight:k===1?3:7,opacity:1,dashArray:k===1?'1 7':k===3?'6 8':null,lineCap:'round',interactive:false}).addTo(routeLayer)}
  {let acc=700;for(const [i] of PL.res.segs){const A=GR.xy[e[i]],B=GR.xy[e[i+1]],k=e[i+2];const sl=dm(A,B);if(k===2||!sl){continue}acc+=sl;if(acc>=1500){acc=0;const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];const ang=Math.atan2((B[0]-A[0])*KX,(B[1]-A[1])*KY)*180/Math.PI;
   L.marker([m[1],m[0]],{interactive:false,icon:L.divIcon({className:'arw',iconSize:[15,15],iconAnchor:[7.5,7.5],html:`<svg width="15" height="15" viewBox="0 0 18 18" style="transform:rotate(${ang.toFixed(0)}deg)" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#fff"/><path d="M9 3.5l4.2 7H4.8z" fill="${k===1?'#0E1B2A':'#E2550C'}"/></svg>`})}).addTo(routeLayer)}}}
- for(const w of PL.wps){if(w.k==='h'){const h=HU[w.i];L.circleMarker([h.c[1],h.c[0]],{radius:8,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:3}).bindTooltip(h.n,{permanent:true,direction:'top',offset:[0,-8],className:'tip'}).addTo(routeLayer)}}
+ for(const w of (PL.res&&PL.res.wps)||PL.wps){if(w.k==='h'){const h=HU[w.i];L.circleMarker([h.c[1],h.c[0]],{radius:8,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:3}).bindTooltip(h.n,{permanent:true,direction:'top',offset:[0,-8],className:'tip'}).addTo(routeLayer)}}
  {const h=PLACES[PL.from];L.circleMarker([h[2],h[1]],{radius:9,color:'#fff',fillColor:'#0E1B2A',fillOpacity:1,weight:3}).addTo(routeLayer)}}
 function summary(){if(!PL.res)return '';if(!PL.res.segs.length)return '<p class="note">Noch keine Route: wähle oben eine Runde oder füge ein Highlight hinzu.</p>';const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;
  for(const [i,t] of PL.res.segs){const k=e[i+2],fi=e[i+3];if(k===0){km+=e[i+4];if(sunAt(fi,t)>.5)sunm+=e[i+4]}if(k===1&&fi!==last)lifts++;if(k!==2)last=fi}
@@ -347,10 +348,10 @@ function startNav(demo){
   NAV.demo=setInterval(()=>{along+=60;if(along>=total){clearInterval(NAV.demo);return}let s=RP.find(x=>x.cum+x.len>=along);const u=(along-s.cum)/(s.len||1);onPos([s.a[0]+(s.b[0]-s.a[0])*u,s.a[1]+(s.b[1]-s.a[1])*u],s.t)},700)}
  else if(navigator.geolocation){NAV.watch=navigator.geolocation.watchPosition(p=>onPos([p.coords.longitude,p.coords.latitude]),err=>{NAV.err='GPS nicht verfügbar: '+err.message;navUI()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
  navUI()}
-function stopNav(){NAV.on=false;clearInterval(NAV.demo);if(NAV.watch!=null)navigator.geolocation.clearWatch(NAV.watch);NAV.watch=null;NAV.follow=false;navUI();planUI()}
+function stopNav(){NAV.on=false;clearInterval(NAV.demo);if(NAV.watch!=null)navigator.geolocation.clearWatch(NAV.watch);NAV.watch=null;NAV.follow=false;if(NAV.hutMk)NAV.hutMk.clearLayers();NAV.dropped=null;plan();draw();navUI();planUI()}
 function onPos(p,simT){NAV.pos=p;NAV.simT=simT;
  if(!me)me=L.circleMarker([p[1],p[0]],{radius:9,color:'#fff',weight:3,fillColor:'#1f6fd1',fillOpacity:1}).addTo(map);else me.setLatLng([p[1],p[0]]);
- if(!NAV.follow){map.setView([p[1],p[0]],15);NAV.follow=true}else map.panTo([p[1],p[0]],{animate:false});
+ if(Date.now()<(NAV.pauseUntil||0)){}else if(!NAV.follow){map.setView([p[1],p[0]],15);NAV.follow=true}else map.panTo([p[1],p[0]],{animate:false});
  const s=snap(p);if(!s){navUI();return}
  if(s.d>80){NAV.off++;if(NAV.off>=3){reroute(p);NAV.off=0;return}}else{NAV.off=0;NAV.idx=s.n;NAV.along=s.along}
  const nx=STEPS.find(x=>x.at>NAV.along+5);NAV.next=nx;NAV.cur=[...STEPS].reverse().find(x=>x.at<=NAV.along+5);
@@ -378,6 +379,25 @@ function badge(x,big){const sz=big?96:36,fs=big?(String(x.ref).length>2?40:56):1
  if(x.k===1)return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:#5B7590"><svg width="${big?48:20}" height="${big?48:20}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 4l18 5"/><path d="M12 6.5V12"/><rect x="7" y="12" width="10" height="8" rx="2"/></svg></span>`;
  return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:${BADGE[x.d]||'#5B7590'};font-size:${fs}px${x.d==='advanced'?';box-shadow:inset 0 0 0 2px #fff':''}">${esc(x.ref||'')}</span>`}
 function sub(x){if(x.k===3)return 'Sonderabschnitt';if(x.k===1)return 'Lift · '+(x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m');return [COLW[x.d],x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m'].filter(Boolean).join(' · ')}
+function hutsAhead(){const out=[];if(!PL.res||!RP.length)return out;const e=GR.e,segs=PL.res.segs,i0=Math.min(NAV.idx||0,RP.length-1);const now=NAV.simT??nowMin();const shift=now-segs[i0][1];const along0=NAV.along??RP[i0].cum;const pos=NAV.pos||RP[i0].a;
+ for(const [hi,h] of HU.entries()){let best=null;for(let n=i0;n<RP.length;n++){if(e[segs[n][0]+2]===1)continue;const d=dm(h.c,RP[n].a);if(d<150&&(!best||d<best.d))best={d,n}}
+  if(best){out.push({i:hi,h,on:1,dist:Math.max(0,RP[best.n].cum-along0),eta:segs[best.n][1]+shift});continue}
+  const dp=dm(h.c,pos);if(dp<1500)out.push({i:hi,h,on:0,dist:dp,eta:null})}
+ const on=out.filter(x=>x.on).sort((a,b)=>a.dist-b.dist),off=out.filter(x=>!x.on).sort((a,b)=>a.dist-b.dist).slice(0,6);return on.concat(off)}
+function navAddHut(i){const p=NAV.pos||RP[NAV.idx||0].a;const n=nearest(p[0],p[1]),t=NAV.simT??nowMin(),old=PL.res;const passed=old.wpSeg.filter(sg=>sg<=(NAV.idx||0)).length;
+ let rem=[{k:'h',i,n:HU[i].n},...old.wps.slice(passed)];const dropped=[];let ok=plan(n,t,rem);while(!ok&&rem.length>1){const w=rem.pop();if(!w.via)dropped.unshift(w.n);ok=plan(n,t,rem)}
+ if(!ok){PL.res=old;buildNav();say(HU[i].n+' ist von hier nicht mehr vor Liftschluss machbar.');return false}
+ draw();NAV.idx=0;NAV.along=0;NAV.said={};if(dropped.length)NAV.dropped=dropped;
+ say('Route zur Hütte '+HU[i].n+' berechnet. '+(dropped.length?dropped.join(' und ')+(dropped.length>1?' entfallen.':' entfällt.'):''));return true}
+function navHutUI(){const L0=hutsAhead(),now=NAV.simT??nowMin();
+ const item=x=>{const h=x.h;const where=x.on?`Auf deiner Route · in ${fmtKm(x.dist)} · ca. ${hm(x.eta)}`:`Kleiner Umweg · ${fmtKm(x.dist)} Luftlinie`;
+  return `<li class="hlc"><span class="dt" style="background:#8A5A2B"></span><span class="tx"><b>${esc(h.n)}</b><span>${esc(where)}${h.ele?' · '+esc(h.ele)+' m':''}</span><span class="tgs">${hutTags(h,x.eta??now)}</span></span><button class="btn ${x.on?'':'primary'}" style="min-height:40px;padding:0 12px;font-size:13px;border-radius:12px" data-nh="${x.i}" data-on="${x.on}">${x.on?'Karte':'Einbauen'}</button></li>`};
+ const on=L0.filter(x=>x.on),off=L0.filter(x=>!x.on);
+ hlv.innerHTML=`<div class="hlh"><div class="r"><button class="back" id="nhBack" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Hütten voraus</h1><span class="cnt">${hm(now)}</span></div><p class="note" style="margin:0">Ab deinem Standort, sortiert nach Entfernung. Sonne zur voraussichtlichen Ankunft.</p></div>
+ <ul class="hll">${on.length?`<li class="sec">Auf deiner Route</li>${on.map(item).join('')}`:'<li class="note" style="padding:4px">Auf dem restlichen Weg liegt keine Hütte mehr direkt an der Route.</li>'}${off.length?`<li class="sec">In der Nähe – mit Umweg</li>${off.map(item).join('')}`:''}</ul>`;
+ nhBack.onclick=()=>hlv.classList.remove('open');
+ for(const b of hlv.querySelectorAll('[data-nh]'))b.onclick=()=>{const i=+b.dataset.nh;hlv.classList.remove('open');if(b.dataset.on!=='1'&&!navAddHut(i))return;NAV.pauseUntil=Date.now()+10000;const h=HU[i];map.setView([h.c[1],h.c[0]],15);if(!NAV.hutMk)NAV.hutMk=L.layerGroup().addTo(map);NAV.hutMk.clearLayers();L.circleMarker([h.c[1],h.c[0]],{radius:9,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:3}).bindTooltip(h.n,{permanent:true,direction:'top',offset:[0,-8],className:'tip'}).addTo(NAV.hutMk);navUI()}}
+function _simAt(f){const n=Math.floor(RP.length*f);onPos(RP[n].a,PL.res.segs[n][1])}
 function navUI(){
  document.body.classList.toggle('navmode',NAV.on);requestAnimationFrame(()=>{const a=navTop.offsetHeight,b=navNext.offsetHeight;document.body.style.setProperty('--nt',a+'px');document.body.style.setProperty('--mt',(a+b)+'px');if(map)map.invalidateSize()});
  const h=NAV.home;const hcol=h?{ok:'#1E7A4A',warn:'#C78500',bad:'#D7263D'}[h.state]:'#9aa6b2';
@@ -385,8 +405,8 @@ function navUI(){
  if(NAV.on){const cur=NAV.cur||STEPS[0],nx=NAV.next;
   navTop.innerHTML=cur?`<div class="nt-l">${NAV.dropped&&NAV.dropped.length?"Ohne "+esc(NAV.dropped.join(", "))+" – wegen Liftschluss":"Jetzt fahren"}</div><div class="nt-m">${badge(cur,true)}<div class="nt-n"><b>${esc(cur.k===1?cur.nm:(cur.nm||(cur.ref?'Piste '+cur.ref:'Piste')))}</b><span>${esc(sub(cur))}</span></div></div>`:'';
   navNext.innerHTML=NAV.err?`<b style="color:#D7263D">${esc(NAV.err)}</b>`:nx?`<span class="nn-l">Danach</span>${badge(nx,false)}<b>${esc(nx.k===1?nx.nm:(nx.nm||'Piste '+(nx.ref||'')))}</b><span class="nn-d">${NAV.along!=null?'in '+((nx.at-NAV.along)>=1000?((nx.at-NAV.along)/1000).toFixed(1).replace('.',',')+' km':Math.max(0,Math.round((nx.at-NAV.along)/10)*10)+' m'):''}</span>`:'<b>Ziel erreicht</b>';
-  navBot.innerHTML=`<span class="hd" style="background:${hcol}"></span><span class="hb"><b>${h&&h.state!=='ok'?'Heimweg knapp':'Heimweg ok'}</b><span>${esc(htxt)}</span></span><button class="btn" id="bSay" aria-label="Ansage wiederholen" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button><button class="btn dark" id="bStop">Beenden</button>`;
-  bStop.onclick=stopNav;bSay.onclick=()=>say(spoken(NAV.cur||STEPS[0]));return}
+  navBot.innerHTML=`<span class="hd" style="background:${hcol}"></span><span class="hb"><b>${h&&h.state!=='ok'?'Heimweg knapp':'Heimweg ok'}</b><span>${esc(htxt)}</span></span><button class="btn" id="bHutNav" aria-label="Hütten voraus" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></button><button class="btn" id="bSay" aria-label="Ansage wiederholen" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button><button class="btn dark" id="bStop">Beenden</button>`;
+  bStop.onclick=stopNav;bHutNav.onclick=()=>{HLM='navhut';hlv.classList.add('open');navHutUI()};bSay.onclick=()=>say(spoken(NAV.cur||STEPS[0]));return}
  if(pNav.hidden)return;
  if(!PL.res||!PL.res.segs.length){pNav.innerHTML='<p>Erst unter „Planen“ eine Tour berechnen: ein Ziel oder Highlight hinzufügen oder ein anderes Ziel wählen.</p>';return}
  pNav.innerHTML=`${NAV.err?`<p>${esc(NAV.err)}</p>`:''}<p>Die Navigation zeigt dir immer nur zwei Dinge: welche Piste du gerade fährst und welche als Nächstes kommt – mit Nummer und Name, auch als Ansage.</p><div class="row"><button class="btn primary" id="bLive">Mit GPS starten</button><button class="btn" id="bDemo">Demo-Fahrt</button></div><p class="note">Seite offen lassen, Bildschirm darf aus sein. Liftschluss vorerst pauschal 16:30.</p>`;
