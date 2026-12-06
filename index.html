@@ -52,7 +52,7 @@ const hm=m=>{m=Math.round(m);return String(Math.floor(m/60)).padStart(2,'0')+':'
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
 const KX=111320*Math.cos(46.53*Math.PI/180),KY=110540;
 const dm=(a,b)=>Math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY);
-const PLACES=[['Wolkenstein',11.76798,46.55565],['St. Christina',11.7368,46.5656],['Colfosco',11.85325,46.55021],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Canazei',11.77479,46.47436],['Malga Ciapela',11.9108,46.4277]];
+const PLACES=[['Hotel Fil Da Mont (Plan de Gralba)',11.7726,46.5336],['Wolkenstein',11.76798,46.55565],['St. Christina',11.7368,46.5656],['Colfosco',11.85325,46.55021],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Canazei',11.77479,46.47436],['Malga Ciapela',11.9108,46.4277]];
 const DIFF={novice:'leicht',easy:'leicht',intermediate:'mittel',advanced:'schwer',connection:'Verbindung'};
 let HL=[],D,GR,SU,HU,LH,OUT,map,base,routeLayer,me;
 const PL={from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:''};
