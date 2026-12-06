@@ -47,6 +47,12 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
 .arw{background:none;border:0}.arw svg{filter:drop-shadow(0 1px 2px rgba(14,27,42,.35))}
 .hll[hidden]{display:none}
+.tourbtn{display:flex;align-items:center;gap:12px;width:100%;margin:14px 0 4px;padding:12px 14px;border-radius:16px;border:1.5px solid #D2DAE0;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:56px}.tourbtn>span{flex:1;display:flex;flex-direction:column}.tourbtn b{font-size:15px}.tourbtn small{font-size:12px;color:var(--mut)}
+.seg{display:flex;background:#E6EBEF;border-radius:12px;padding:3px;gap:2px}.seg button{flex:1;border:0;background:none;font:600 12px Inter,sans-serif;color:#4E5D6C;min-height:36px;border-radius:9px;cursor:pointer;padding:0 4px;white-space:nowrap}.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(14,27,42,.15)}
+.tc{display:flex;gap:12px;width:100%;text-align:left;background:#fff;border:0;border-radius:18px;padding:12px;font:inherit;color:var(--ink);cursor:pointer;align-items:flex-start}.tc.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.tc .th{width:76px;height:76px;border-radius:12px;background:#EEF2F5;flex:none;overflow:hidden;display:block}.tc .tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.tc .ar{font-size:11px;font-weight:600;color:#E2550C;text-transform:uppercase;letter-spacing:.04em}.tc .tx>b{font-size:16px}.tc .mt{font-size:13px;color:var(--ink)}.tc .mt.ld{color:var(--mut)}.tc .ds{font-size:12px;color:var(--mut);line-height:1.35}
+.warn{background:#FFF1E8;color:#8A3200;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 10px}.warn .rm{color:#8A3200;font-weight:600}
+.day small{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 .basetiles{filter:grayscale(1) brightness(1.08) contrast(.85);opacity:.55}
 .tip{background:#fff;border:0;border-radius:8px;box-shadow:0 2px 6px rgba(14,27,42,.2);font:600 12px Inter,sans-serif;color:#0E1B2A;padding:3px 8px}.tip:before{display:none}
 .hlh{padding:calc(14px + env(safe-area-inset-top)) 20px 10px;display:flex;flex-direction:column;gap:10px}
@@ -90,10 +96,59 @@ const PLACES=[['Hotel Fil Da Mont (Plan de Gralba)',11.7726,46.5336],['Wolkenste
 const DIFF={novice:'leicht',easy:'leicht',intermediate:'mittel',advanced:'schwer',connection:'Verbindung'};
 let HL=[],D,GR,SU,HU,LH,OUT,map,base,routeLayer,hutLayer,me;
 const PRESETS={or:{n:'Sellaronda orange',w:[['Wolkenstein',11.76798,46.55565],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Sellajoch',11.75779,46.50159]]},gr:{n:'Sellaronda grün',w:[['Sellajoch',11.75779,46.50159],['Arabba',11.87349,46.49539],['Corvara',11.87151,46.54874],['Wolkenstein',11.76798,46.55565]]}};
-const PL={from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:'',preset:'or'};
+var PL={warn:'',from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:'',preset:'or'};
 const SEI=['Mont Sëuc','Sanon','Panorama','Laurin','Mezdì'];
 const GJ=()=>{const i=D.lifts.findIndex(l=>l[1].startsWith('Falzarego - Lagazuoi'));const v=(n,c)=>({k:'x',c,n:'über '+n,via:1});return [v('Wolkenstein',[11.76798,46.55565]),v('Corvara',[11.87151,46.54874]),v('Armentarola',[11.9534,46.5594]),...(i>=0?[{k:'l',i,n:'Lagazuoi (2.778 m)'}]:[]),v('Corvara',[11.87151,46.54874])]};
-function usePreset(k){PL.preset=k;if(k==='gj'){PL.wps=GJ();return}if(k==='sei'){PL.wps=SEI.map(n=>{const i=D.lifts.findIndex(l=>l[1].startsWith(n)&&l[0][0][0]<11.69);return i<0?null:{k:'l',i,n:'Lift '+n,via:1}}).filter(Boolean);return}PL.wps=k==='mar'?[]:PRESETS[k].w.map(x=>({k:'x',c:[x[1],x[2]],n:'über '+x[0],via:1}));if(k==='mar'){const L=(re,n,via)=>{const i=D.lifts.findIndex(l=>re.test(l[1]));return i<0?null:{k:'l',i,n,via}};PL.wps=[{k:'x',c:[11.75779,46.50159],n:'über Sellajoch',via:1},L(/^Alpenrose/,'Lift Alpenrose',1),L(/^Carpazza/,'Lift Carpazza',1),L(/Punta Rocca/,'Marmolada (Punta Rocca, 3.265 m)'),L(/^Padon$/,'Lift Padon',1)].filter(Boolean)}}
+const hlw=n=>{const i=HL.findIndex(h=>h.n===n);return i<0?null:{k:'p',i,n:HL[i].n}};
+const vx=(n,c)=>({k:'x',c,n:'über '+n,via:1});
+const liftW=(re,n,via)=>{const i=D.lifts.findIndex(l=>re.test(l[1]));return i<0?null:{k:'l',i,n,via}};
+var ROUTES=[
+ {id:'or',n:'Sellaronda orange',a:'Sella Ronda',lv:1,d:'Der Klassiker im Uhrzeigersinn: vier Pässe, vier Täler rund um den Sellastock.',b:()=>PRESETS.or.w.map(x=>vx(x[0],[x[1],x[2]]))},
+ {id:'gr',n:'Sellaronda grün',a:'Sella Ronda',lv:1,d:'Gegen den Uhrzeigersinn – etwas mehr Sonne am Vormittag, etwas sportlichere Abfahrten.',b:()=>PRESETS.gr.w.map(x=>vx(x[0],[x[1],x[2]]))},
+ {id:'mar',sn:'Marmolada',n:'Marmolada-Tag',a:'Arabba · Marmolada',lv:1,d:'Über Sellajoch und Arabba zur Punta Rocca auf 3.265 m, dann die 12-km-Abfahrt Bellunese.',b:()=>[vx('Sellajoch',[11.75779,46.50159]),liftW(/^Alpenrose/,'Lift Alpenrose',1),liftW(/^Carpazza/,'Lift Carpazza',1),liftW(/Punta Rocca/,'Marmolada (Punta Rocca, 3.265 m)'),liftW(/^Padon$/,'Lift Padon',1)].filter(Boolean)},
+ {id:'gj',sn:'Lagazuoi',n:'Gröden – Lagazuoi',a:'Alta Badia · Lagazuoi',lv:1,d:'Mit Taxi zum Falzarego, Seilbahn auf den Lagazuoi und die Abfahrt durchs Hidden Valley.',b:GJ},
+ {id:'sei',sn:'Seiser Alm',n:'Seiser Alm Runde',a:'Seiser Alm',lv:0,d:'Weite, sonnige Almflächen mit Blick auf Lang- und Plattkofel – entspannt und meist blau.',b:()=>SEI.map(n=>{const i=D.lifts.findIndex(l=>l[1].startsWith(n)&&l[0][0][0]<11.69);return i<0?null:{k:'l',i,n:'Lift '+n,via:1}}).filter(Boolean)},
+ {id:'haus',sn:'Hausrunde',n:'Kleine Hausrunde',a:'Gröden',lv:1,d:'Dantercëpies und Ciampinoi direkt vom Hotel – ideal zum Einfahren am ersten Tag.',b:()=>[hlw('Dantercëpies'),hlw('Ciampinoi')].filter(Boolean)},
+ {id:'gk',sn:'Gröden Klassiker',n:'Gröden Klassiker',a:'Gröden',lv:2,d:'Saslong (Weltcup), Ciampinoi und Dantercëpies – die drei großen Namen im Tal.',b:()=>[hlw('Saslong'),hlw('Ciampinoi'),hlw('Dantercëpies')].filter(Boolean)},
+ {id:'sec',sn:'Seceda',n:'Seceda & La Longia',a:'Gröden',lv:1,d:'Hinauf zur Seceda mit Geisler-Blick und 10 km Abfahrt La Longia bis ins Tal.',b:()=>[hlw('La Longia'),hlw('Ciampinoi')].filter(Boolean)},
+ {id:'ab',sn:'Alta Badia',n:'Alta Badia Genussrunde',a:'Alta Badia',lv:1,d:'Über das Grödner Joch zu Boè, Pralongià und Col Alt – breite, sonnige Pisten und viele Hütten.',b:()=>[vx('Grödner Joch',[11.8065,46.5497]),hlw('Boè'),hlw('Pralongià'),hlw('Col Alt')].filter(Boolean)},
+ {id:'grs',sn:'Gran Risa',n:'Gran Risa & Vallon',a:'Alta Badia',lv:2,d:'Die Weltcup-Piste in La Villa und der steile Vallon am Boè – für sichere Fahrer.',b:()=>[hlw('Vallon'),hlw('Gran Risa')].filter(Boolean)},
+ {id:'arb',sn:'Arabba',n:'Arabba sportlich',a:'Arabba',lv:2,d:'Die schattigen, steilen Nordhänge von Porta Vescovo: Fodoma und Sourasass.',b:()=>[hlw('Sourasass'),hlw('Fodoma')].filter(Boolean)},
+ {id:'col',sn:'Colfosco',n:'Grödner Joch & Colfosco',a:'Gröden · Alta Badia',lv:1,d:'Kurzer Ausflug über das Grödner Joch nach Colfosco und über Dantercëpies zurück – sonnig und abwechslungsreich.',b:()=>[vx('Colfosco',[11.8530,46.5530]),hlw('Dantercëpies')].filter(Boolean)},
+ {id:'cs',sn:'Ciampinoi & Sella',n:'Ciampinoi & Sellajoch',a:'Gröden',lv:1,d:'Ciampinoi-Abfahrt und hinüber zum Sellajoch mit Blick auf die Langkofel-Gruppe.',b:()=>[hlw('Ciampinoi'),hlw('Cinque Dita')].filter(Boolean)},
+ {id:'pra',sn:'Pralongià',n:'Sonnenplateau Pralongià',a:'Alta Badia',lv:0,d:'Breite blaue Pisten auf dem Pralongià-Plateau zwischen Corvara und St. Kassian – viel Sonne, viele Hütten.',b:()=>[vx('Corvara',[11.87151,46.54874]),hlw('Pralongià')].filter(Boolean)},
+ {id:'fas',sn:'Fassatal',n:'Fassatal & Belvedere',a:'Fassatal',lv:1,d:'Vom Sellajoch nach Canazei: Col Rodella und Belvedere mit Blick auf die Marmolada.',b:()=>[hlw('Cinque Dita'),hlw('Rodella'),hlw('Belvedere')].filter(Boolean)},
+];
+const routeById=k=>ROUTES.find(r=>r.id===k);
+const RC={};let TF='all',TL='all';
+const KMB=[['all','Alle'],['15','bis 15'],['25','15–25'],['30','25–30'],['99','über 30']],LVB=[['all','Jedes Niveau'],['0','Entspannt'],['1','Mittel'],['2','Sportlich']],LVN=['entspannt','mittel','sportlich'];
+const rcKey=R=>R.id+'|'+PL.lvl+'|'+PL.start+'|'+PL.sun+'|'+PL.from;
+function thumbSvg(res){const e=GR.e,P=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const [i] of res.segs){const a=GR.xy[e[i]],b=GR.xy[e[i+1]];P.push([a,b,e[i+2]]);for(const p of [a,b]){x0=Math.min(x0,p[0]*KX);x1=Math.max(x1,p[0]*KX);y0=Math.min(y0,p[1]*KY);y1=Math.max(y1,p[1]*KY)}}
+ const W=76,pad=8,sc=(W-2*pad)/Math.max(x1-x0,y1-y0,1),ox=(W-(x1-x0)*sc)/2,oy=(W-(y1-y0)*sc)/2,X=p=>(ox+(p[0]*KX-x0)*sc).toFixed(1),Y=p=>(W-oy-(p[1]*KY-y0)*sc).toFixed(1);
+ let dr='',dl='';for(const [a,b,k] of P){const seg=`M${X(a)} ${Y(a)}L${X(b)} ${Y(b)}`;if(k===1)dl+=seg;else if(k!==2)dr+=seg}
+ const s0=P.length?P[0][0]:null;return `<svg viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" aria-hidden="true"><path d="${dr}" stroke="#FF6A13" stroke-width="3" stroke-linecap="round" fill="none"/><path d="${dl}" stroke="#0E1B2A" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round" fill="none"/>${s0?`<circle cx="${X(s0)}" cy="${Y(s0)}" r="4" fill="#0E1B2A" stroke="#fff" stroke-width="1.5"/>`:''}</svg>`}
+function calcRoute(R){const key=rcKey(R);if(RC[key])return RC[key];const save=PL.res,msg=PL.msg;let out;
+ try{const ok=plan(null,PL.start,R.b());out=ok?{...stats(PL.res),end:PL.res.end,dur:PL.res.end-PL.start,svg:thumbSvg(PL.res)}:{fail:1}}catch(err){out={fail:1}}
+ PL.res=save;PL.msg=msg;if(PL.res)buildNav();return RC[key]=out}
+function inKm(km){if(TF==='all')return true;const k=km/1000;return TF==='15'?k<=15:TF==='25'?k>15&&k<=25:TF==='30'?k>25&&k<=30:k>30}
+function toursUI(){const card=R=>{const c=RC[rcKey(R)],on=PL.preset===R.id;
+  const meta=!c?'<span class="mt ld">wird berechnet …</span>':c.fail?'<span class="mt">mit deiner Pistenwahl/Startzeit nicht vor Liftschluss machbar</span>':`<span class="mt"><b>${fmtKm(c.km)}</b> Abfahrt · ${Math.floor(c.dur/60)}:${String(Math.round(c.dur%60)).padStart(2,'0')} h · ${c.lifts} Lifte</span>`;
+  return `<li><button class="tc${on?' on':''}" data-tour="${R.id}" aria-pressed="${on}"><span class="th">${c&&c.svg?c.svg:''}</span><span class="tx"><span class="ar">${esc(R.a)}</span><b>${esc(R.n)}</b>${meta}<span class="ds">${esc(R.d)}</span><span class="tgs"><span class="tg">${LVN[R.lv]}</span>${c&&!c.fail?`<span class="tg sun">☀ ${c.sun} % Sonne</span><span class="tg">zurück ${hm(c.end)}</span>`:''}</span></span></button></li>`};
+ const list=ROUTES.filter(R=>{const c=RC[rcKey(R)];if(TL!=='all'&&R.lv!==+TL)return false;if(TF==='all')return true;return c&&!c.fail&&inKm(c.km)});
+ list.sort((a,b)=>((RC[rcKey(a)]||{}).km||0)-((RC[rcKey(b)]||{}).km||0));
+ const pending=ROUTES.some(R=>!RC[rcKey(R)]);
+ hlv.innerHTML=`<div class="hlh"><div class="r"><button class="back" id="tBack" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Tourvorschläge</h1><span class="cnt">${list.length} von ${ROUTES.length}</span></div>
+ <div class="seg" role="group" aria-label="Länge">${KMB.map(([k,l])=>`<button data-tf="${k}" aria-pressed="${TF===k}">${l}</button>`).join('')}</div>
+ <div class="fl">${LVB.map(([k,l])=>`<button class="btn chip" data-tl="${k}" aria-pressed="${TL===k}">${l}</button>`).join('')}</div>
+ <p class="note" style="margin:0">Tag ${CUR+1} · Start ${hm(PL.start)} ab ${esc(PLACES[PL.from][0].replace(' (Plan de Gralba)',''))} · Länge in Abfahrts-km</p></div>
+ <ul class="hll">${list.map(card).join('')||`<li class="note" style="padding:20px 4px">${pending?'Touren werden berechnet …':'Keine Tour in dieser Länge. Probier einen anderen Filter.'}</li>`}</ul>`;
+ tBack.onclick=()=>{hlv.classList.remove('open');planUI()};
+ for(const b of hlv.querySelectorAll('[data-tf]'))b.onclick=()=>{TF=b.dataset.tf;toursUI()};
+ for(const b of hlv.querySelectorAll('[data-tl]'))b.onclick=()=>{TL=b.dataset.tl;toursUI()};
+ for(const b of hlv.querySelectorAll('[data-tour]'))b.onclick=()=>{usePreset(b.dataset.tour);hlv.classList.remove('open');plan();draw();planUI();document.querySelector('.sheet').scrollTop=0};
+ const next=ROUTES.find(R=>!RC[rcKey(R)]);if(next)setTimeout(()=>{calcRoute(next);if(hlv.classList.contains('open')&&HLM==='tours')toursUI()},30)}
+function openTours(){HLM='tours';hlv.classList.add('open');hlv.setAttribute('aria-label','Tourvorschläge');toursUI()}
+function usePreset(k){const R=routeById(k);PL.preset=R?k:null;PL.wps=R?R.b():[]}
 const NAV={on:false,demo:null,pos:null,idx:0,off:0,said:{},home:null,lastHome:0};
 
 Promise.all(['graph','data','sun','huts','lift_hours','highlights'].map(n=>fetch('data/'+n+'.json').then(r=>r.json()))).then(([g,d,s,h,lh,hl])=>{GR=g;D=d;SU=s;HU=h;LH=lh;HL=hl;init()});
@@ -111,10 +166,14 @@ function init(){
  for(const [i,l] of D.lifts.entries())L.polyline(l[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(l[1]||'Lift')}</b><br>Letzte Fahrt ${esc(LH[i]||'?')}<br><button data-k="l" data-i="${i}">Als Ziel</button>`).addTo(base);
  for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:5,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:2}).bindPopup(()=>`<b>${esc(h.n)}</b> · ${esc(h.ele)} m<div class="pp">${hutTags(h,750)}</div><button data-k="h" data-i="${i}">Als Ziel</button>`,{maxWidth:260}).addTo(hutLayer);
  document.addEventListener('click',ev=>{const b=ev.target.closest('.leaflet-popup-content button');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;
-  PL.wps.push({k,i,n:k==='h'?HU[i].n:k==='l'?(D.lifts[i][1]||'Lift'):(short(D.runs[i][2])||'Piste')});map.closePopup();plan();draw();planUI()});
+  const w={k,i,n:k==='h'?HU[i].n:k==='l'?(D.lifts[i][1]||'Lift'):(short(D.runs[i][2])||'Piste')};map.closePopup();addTarget(w);draw();planUI()});
  loadWeek();dayToPL(CUR);plan();draw();planUI();
 }
 function tab(t){}
+function addTarget(w){let ok=false;for(let pos=PL.wps.length;pos>=0;pos--){PL.wps.splice(pos,0,w);if(plan()){ok=true;break}PL.wps.splice(pos,1)}
+ if(ok){PL.warn='';return true}
+ const alone=plan(null,PL.start,[w]);PL.res=null;plan();
+ PL.warn=alone?`${w.n} passt nicht mehr in diese Tour: Du kämst nicht vor Liftschluss (16:30) zurück. Entferne ein anderes Ziel, starte früher oder plane ${w.n} an einem eigenen Tag.`:`${w.n} ist ab ${hm(PL.start)} mit deiner Pistenwahl nicht hin und zurück vor Liftschluss erreichbar.`;return false}
 
 /* ---------- routing ---------- */
 function nearest(lon,lat){let b=0,bd=1e18;for(let i=0;i<GR.xy.length;i++){const p=GR.xy[i];const d=((p[0]-lon)*KX)**2+((p[1]-lat)*KY)**2;if(d<bd){bd=d;b=i}}return b}
@@ -156,7 +215,7 @@ function summary(){if(!PL.res)return '';if(!PL.res.segs.length)return '<p class=
 const AREAS=['Alle','Gröden','Alta Badia','Arabba','Fassatal','Schwarz'];let HLF='Alle',HLM='hl';
 function hutsOnRoute(){const e=GR.e,out=[];if(!PL.res||!PL.res.segs.length)return out;for(const [hi,h] of HU.entries()){let best=null;for(const [i,t] of PL.res.segs){if(e[i+2]===1)continue;const a=GR.xy[e[i]];const d=dm(h.c,a);if(d<120&&(!best||d<best.d))best={d,t}}if(best)out.push({...h,i:hi,t:best.t})}return out.sort((a,b)=>a.t-b.t)}
 function addHut(i){const h=HU[i];const on=hutsOnRoute().find(x=>x.i===i);let pos=PL.wps.length;if(on&&PL.res){for(let j=0;j<PL.res.wps.length;j++){if(PL.res.wpT[j]>on.t){pos=j;break}}}PL.wps.splice(pos,0,{k:'h',i,n:h.n})}
-function stats(){const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;for(const [i,t] of PL.res.segs){const k=e[i+2],fi=e[i+3];if(k===0){km+=e[i+4];if(sunAt(fi,t)>.5)sunm+=e[i+4]}if(k===1&&fi!==last)lifts++;if(k!==2)last=fi}return {km,sun:km?Math.round(100*sunm/km):0,lifts}}
+function stats(res=PL.res){const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;for(const [i,t] of res.segs){const k=e[i+2],fi=e[i+3];if(k===0){km+=e[i+4];if(sunAt(fi,t)>.5)sunm+=e[i+4]}if(k===1&&fi!==last)lifts++;if(k!==2)last=fi}return {km,sun:km?Math.round(100*sunm/km):0,lifts}}
 function sunbar(){const e=GR.e,segs=PL.res.segs;if(!segs.length)return '';const t0=PL.start,t1=PL.res.end,parts=[];let cur=null,from=t0;
  for(const [i,t] of segs){const st=e[i+2]===0?(sunAt(e[i+3],t)>.5?'s':'n'):(cur||'n');if(st!==cur){if(cur)parts.push([cur,t-from]);cur=st;from=t}}parts.push([cur,t1-from]);
  return `<div class="sunbar">${parts.map(([c,w])=>`<div style="flex:${Math.max(w,.1)};background:${c==='s'?'#FFB400':'#B8C4CE'}"></div>`).join('')}</div><div class="sunlbl"><span>${hm(t0)}</span><span>Sonne entlang der Route</span><span>${hm(t1)}</span></div>`}
@@ -168,7 +227,7 @@ function planUI(){
  sStartTop.onchange=e=>{PL.start=+e.target.value;up()};
  const up=()=>{plan();draw();planUI()};
  const opt=(a,s)=>a.map((x,i)=>`<option value="${i}"${i===s?' selected':''}>${esc(x)}</option>`).join('');
- const title=PL.preset==='gj'?'Gröden – Lagazuoi':PL.preset==='sei'?'Seiser Alm Runde':PL.preset==='mar'?'Marmolada-Tag':PL.preset?PRESETS[PL.preset].n:(PL.wps.length?'Eigene Tour':'Noch nicht geplant');
+ const title=routeById(PL.preset)?.n||(PL.wps.length?'Eigene Tour':'Noch nicht geplant');
  const days=WEEK.map((d,i)=>`<button class="day${i===CUR?' cur':''}" data-day="${i}" aria-pressed="${i===CUR}"><b>Tag ${i+1}</b><span>${dLabel(d.date)}</span><small>${esc(dayTitle(d)||'offen')}</small></button>`).join('');
  const ok=PL.res&&PL.res.segs.length;const S=ok?stats():null;const buf=ok?990-PL.res.end:0;
  const dur=ok?PL.res.end-PL.start:0;
@@ -177,9 +236,9 @@ function planUI(){
   items.push(['end','Zurück: '+esc(PLACES[PL.to][0].replace(' (Plan de Gralba)','')),buf>=0?`${Math.round(buf)} Min. vor Liftschluss`:'nach Liftschluss!',PL.res.end]);
   const col={start:'background:#0E1B2A',wp:'background:#FF6A13',hut:'background:#fff;border:3px solid #8A5A2B',end:`background:${buf>=60?'#1E7A4A':buf>=20?'#C78500':'#D7263D'}`};
   tl='<ol class="tl">'+items.map((x,n)=>`<li><span class="rail"><span class="dotv" style="${col[x[0]]}"></span>${n<items.length-1?'<span class="line"></span>':''}</span><span class="txt"><b>${x[1]}</b><span>${esc(x[2])}${x[4]!=null?` <button class="rm" data-rm="${x[4]}" aria-label="Entfernen">entfernen</button>`:''}</span></span><span class="tm">${hm(x[3])}</span></li>`).join('')+'</ol>'}
- pPlan.innerHTML=`<div class="days">${days}</div>${PL.msg&&ok?`<p class="note" style="color:#1E7A4A;margin:0 0 6px">${esc(PL.msg)}</p>`:''}<div class="eyebrow">Tag ${CUR+1} · ${dLabel(WEEK[CUR].date)} · ab Hotel</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
- ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>`:`<p class="note">${esc(PL.msg||'Wähle eine Runde oder füge ein Highlight hinzu.')}</p>`}
- <div class="chips">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"],["sei","Seiser Alm"],["gj","Lagazuoi"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join('')}</div>
+ pPlan.innerHTML=`<div class="days">${days}</div>${PL.warn?`<p class="warn" role="alert">${esc(PL.warn)} <button class="rm" id="bWarn">OK</button></p>`:''}${PL.msg&&ok?`<p class="note" style="color:#1E7A4A;margin:0 0 6px">${esc(PL.msg)}</p>`:''}<div class="eyebrow">Tag ${CUR+1} · ${dLabel(WEEK[CUR].date)} · ab Hotel</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
+ ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>`:`<p class="note">${esc(PL.msg||'Wähle unten eine Tour oder füge eine Piste hinzu.')}</p>`}
+ <button class="tourbtn" id="bTours"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2550C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c3 0 3-5 6-5s3 5 6 5 2-3 4-3"/><circle cx="6" cy="7" r="2"/><path d="M14 4l3 3-3 3"/></svg><span><b>${PL.preset?'Andere Tour wählen':'Tourvorschläge ansehen'}</b><small>${ROUTES.length} Tagestouren · nach Länge filtern</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E5D6C" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
  ${tl}
  <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn primary" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
  <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>
@@ -187,7 +246,7 @@ function planUI(){
  sFrom.onchange=e=>{PL.from=+e.target.value;up()};
  sDate.onchange=e=>{WEEK[CUR].date=+e.target.value;saveWeek();planUI()};bShare.onclick=shareWeek;
  for(const b of pPlan.querySelectorAll('[data-day]'))b.onclick=()=>{dayToPL(+b.dataset.day);saveWeek();plan();draw();planUI();document.querySelector('.sheet').scrollTop=0};sTo.onchange=e=>{PL.to=+e.target.value;up()};sLvl.onchange=e=>{PL.lvl=+e.target.value;up()};sSun.onchange=e=>{PL.sun=e.target.checked;up()};
- for(const b of pPlan.querySelectorAll('[data-pre]'))b.onclick=()=>{usePreset(b.dataset.pre);up()};
+ bTours.onclick=openTours;if(window.bWarn)bWarn.onclick=()=>{PL.warn='';planUI()};
  for(const b of pPlan.querySelectorAll('[data-rm]'))b.onclick=()=>{PL.wps.splice(+b.dataset.rm,1);PL.preset=PL.wps.some(w=>w.via)?PL.preset:null;up()};
  bAdd.onclick=()=>{HLM='hl';hlv.classList.add('open');hlUI()};
  bHut.onclick=()=>{HLM='hut';hlv.classList.add('open');hlUI()};
@@ -231,7 +290,7 @@ function loadWeek(){let w=null;const m=location.hash.match(/^#w=(.+)$/);if(m){tr
 function saveWeek(){store.set('skinavi.week',WEEK);store.set('skinavi.cur',CUR)}
 function dayToPL(i){const d=WEEK[i];CUR=i;Object.assign(PL,{start:d.start,lvl:d.lvl,sun:d.sun,from:d.from,to:d.to});if(d.wps)PL.wps=JSON.parse(JSON.stringify(d.wps)),PL.preset=d.preset;else if(d.preset)usePreset(d.preset);else{PL.wps=[];PL.preset=null}}
 function PLtoDay(){const d=WEEK[CUR];Object.assign(d,{preset:PL.preset,wps:JSON.parse(JSON.stringify(PL.wps)),start:PL.start,lvl:PL.lvl,sun:PL.sun,from:PL.from,to:PL.to});if(PL.res&&PL.res.segs.length){const S=stats();d.sum={km:S.km,lifts:S.lifts,end:PL.res.end}}else d.sum=null;saveWeek()}
-function dayTitle(d){return d.preset==='gj'?'Lagazuoi':d.preset==='sei'?'Seiser Alm':d.preset==='mar'?'Marmolada-Tag':d.preset?PRESETS[d.preset].n.replace('Sellaronda ','Sellaronda '):(d.wps&&d.wps.length?'Eigene Tour':'')}
+function dayTitle(d){const R=routeById(d.preset);return (R&&(R.sn||R.n))||(d.wps&&d.wps.length?'Eigene Tour':'')}
 function shareWeek(){const data=btoa(unescape(encodeURIComponent(JSON.stringify({days:WEEK}))));const url=location.origin+location.pathname+'#w='+data;
  const done=()=>{PL.msg='Link kopiert – auf dem anderen Gerät öffnen, dann ist der Wochenplan dort.';planUI()};
  if(navigator.share){navigator.share({title:'Skinavi Wochenplan',url}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(done,()=>{PL.msg=url;planUI()})}else{PL.msg=url;planUI()}}
