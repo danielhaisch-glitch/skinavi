@@ -91,7 +91,8 @@ let HL=[],D,GR,SU,HU,LH,OUT,map,base,routeLayer,hutLayer,me;
 const PRESETS={or:{n:'Sellaronda orange',w:[['Wolkenstein',11.76798,46.55565],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Sellajoch',11.75779,46.50159]]},gr:{n:'Sellaronda grün',w:[['Sellajoch',11.75779,46.50159],['Arabba',11.87349,46.49539],['Corvara',11.87151,46.54874],['Wolkenstein',11.76798,46.55565]]}};
 const PL={from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:'',preset:'or'};
 const SEI=['Mont Sëuc','Sanon','Panorama','Laurin','Mezdì'];
-function usePreset(k){PL.preset=k;if(k==='sei'){PL.wps=SEI.map(n=>{const i=D.lifts.findIndex(l=>l[1].startsWith(n)&&l[0][0][0]<11.69);return i<0?null:{k:'l',i,n:'Lift '+n,via:1}}).filter(Boolean);return}PL.wps=k==='mar'?[]:PRESETS[k].w.map(x=>({k:'x',c:[x[1],x[2]],n:'über '+x[0],via:1}));if(k==='mar'){const i=D.lifts.findIndex(l=>/Punta Rocca/.test(l[1]));if(i>=0)PL.wps.push({k:'l',i,n:'Marmolada (Punta Rocca)'})}}
+const GJ=()=>{const i=D.lifts.findIndex(l=>l[1].startsWith('Falzarego - Lagazuoi'));return [{k:'x',c:[11.9534,46.5594],n:'über Armentarola',via:1},...(i>=0?[{k:'l',i,n:'Lagazuoi (2.778 m)'}]:[])]};
+function usePreset(k){PL.preset=k;if(k==='gj'){PL.wps=GJ();return}if(k==='sei'){PL.wps=SEI.map(n=>{const i=D.lifts.findIndex(l=>l[1].startsWith(n)&&l[0][0][0]<11.69);return i<0?null:{k:'l',i,n:'Lift '+n,via:1}}).filter(Boolean);return}PL.wps=k==='mar'?[]:PRESETS[k].w.map(x=>({k:'x',c:[x[1],x[2]],n:'über '+x[0],via:1}));if(k==='mar'){const i=D.lifts.findIndex(l=>/Punta Rocca/.test(l[1]));if(i>=0)PL.wps.push({k:'l',i,n:'Marmolada (Punta Rocca)'})}}
 const NAV={on:false,demo:null,pos:null,idx:0,off:0,said:{},home:null,lastHome:0};
 
 Promise.all(['graph','data','sun','huts','lift_hours','highlights'].map(n=>fetch('data/'+n+'.json').then(r=>r.json()))).then(([g,d,s,h,lh,hl])=>{GR=g;D=d;SU=s;HU=h;LH=lh;HL=hl;init()});
@@ -142,8 +143,8 @@ function plan(fromNode,t0,wps){
 function draw(){routeLayer.clearLayers();if(!PL.res)return;const e=GR.e;
  for(const [i,t] of PL.res.segs){const a=GR.xy[e[i]],b=GR.xy[e[i+1]],k=e[i+2];if(k!==1)L.polyline([[a[1],a[0]],[b[1],b[0]]],{color:'#fff',weight:11,opacity:1,interactive:false}).addTo(routeLayer)}
  for(const [i,t] of PL.res.segs){const a=GR.xy[e[i]],b=GR.xy[e[i+1]],k=e[i+2];
-  const c=k===1?'#0E1B2A':k===2?'#8a97a5':'#FF6A13';
-  L.polyline([[a[1],a[0]],[b[1],b[0]]],{color:c,weight:k===1?3:7,opacity:1,dashArray:k===1?'1 7':null,lineCap:'round',interactive:false}).addTo(routeLayer)}
+  const c=k===1?'#0E1B2A':k===2?'#8a97a5':k===3?'#8A5A2B':'#FF6A13';
+  L.polyline([[a[1],a[0]],[b[1],b[0]]],{color:c,weight:k===1?3:7,opacity:1,dashArray:k===1?'1 7':k===3?'6 8':null,lineCap:'round',interactive:false}).addTo(routeLayer)}
  for(const w of PL.wps){if(w.k==='h'){const h=HU[w.i];L.circleMarker([h.c[1],h.c[0]],{radius:8,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:3}).bindTooltip(h.n,{permanent:true,direction:'top',offset:[0,-8],className:'tip'}).addTo(routeLayer)}}
  {const h=PLACES[PL.from];L.circleMarker([h[2],h[1]],{radius:9,color:'#fff',fillColor:'#0E1B2A',fillOpacity:1,weight:3}).addTo(routeLayer)}}
 function summary(){if(!PL.res)return '';if(!PL.res.segs.length)return '<p class="note">Noch keine Route: wähle oben eine Runde oder füge ein Highlight hinzu.</p>';const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;
@@ -164,7 +165,7 @@ function planUI(){
  sStartTop.onchange=e=>{PL.start=+e.target.value;up()};
  const up=()=>{plan();draw();planUI()};
  const opt=(a,s)=>a.map((x,i)=>`<option value="${i}"${i===s?' selected':''}>${esc(x)}</option>`).join('');
- const title=PL.preset==='sei'?'Seiser Alm Runde':PL.preset==='mar'?'Marmolada-Tag':PL.preset?PRESETS[PL.preset].n:(PL.wps.length?'Eigene Tour':'Noch nicht geplant');
+ const title=PL.preset==='gj'?'Gebirgsjäger: Lagazuoi':PL.preset==='sei'?'Seiser Alm Runde':PL.preset==='mar'?'Marmolada-Tag':PL.preset?PRESETS[PL.preset].n:(PL.wps.length?'Eigene Tour':'Noch nicht geplant');
  const days=WEEK.map((d,i)=>`<button class="day${i===CUR?' cur':''}" data-day="${i}" aria-pressed="${i===CUR}"><b>Tag ${i+1}</b><span>${dLabel(d.date)}</span><small>${esc(dayTitle(d)||'offen')}</small></button>`).join('');
  const ok=PL.res&&PL.res.segs.length;const S=ok?stats():null;const buf=ok?990-PL.res.end:0;
  const dur=ok?PL.res.end-PL.start:0;
@@ -175,7 +176,7 @@ function planUI(){
   tl='<ol class="tl">'+items.map((x,n)=>`<li><span class="rail"><span class="dotv" style="${col[x[0]]}"></span>${n<items.length-1?'<span class="line"></span>':''}</span><span class="txt"><b>${x[1]}</b><span>${esc(x[2])}${x[4]!=null?` <button class="rm" data-rm="${x[4]}" aria-label="Entfernen">entfernen</button>`:''}</span></span><span class="tm">${hm(x[3])}</span></li>`).join('')+'</ol>'}
  pPlan.innerHTML=`<div class="days">${days}</div>${PL.msg&&ok?`<p class="note" style="color:#1E7A4A;margin:0 0 6px">${esc(PL.msg)}</p>`:''}<div class="eyebrow">Tag ${CUR+1} · ${dLabel(WEEK[CUR].date)} · ab Hotel</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
  ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>`:`<p class="note">${esc(PL.msg||'Wähle eine Runde oder füge ein Highlight hinzu.')}</p>`}
- <div class="chips">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"],["sei","Seiser Alm"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join('')}</div>
+ <div class="chips">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"],["sei","Seiser Alm"],["gj","Gebirgsjäger: Lagazuoi"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join('')}</div>
  ${tl}
  <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn primary" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
  <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>
@@ -227,7 +228,7 @@ function loadWeek(){let w=null;const m=location.hash.match(/^#w=(.+)$/);if(m){tr
 function saveWeek(){store.set('skinavi.week',WEEK);store.set('skinavi.cur',CUR)}
 function dayToPL(i){const d=WEEK[i];CUR=i;Object.assign(PL,{start:d.start,lvl:d.lvl,sun:d.sun,from:d.from,to:d.to});if(d.wps)PL.wps=JSON.parse(JSON.stringify(d.wps)),PL.preset=d.preset;else if(d.preset)usePreset(d.preset);else{PL.wps=[];PL.preset=null}}
 function PLtoDay(){const d=WEEK[CUR];Object.assign(d,{preset:PL.preset,wps:JSON.parse(JSON.stringify(PL.wps)),start:PL.start,lvl:PL.lvl,sun:PL.sun,from:PL.from,to:PL.to});if(PL.res&&PL.res.segs.length){const S=stats();d.sum={km:S.km,lifts:S.lifts,end:PL.res.end}}else d.sum=null;saveWeek()}
-function dayTitle(d){return d.preset==='sei'?'Seiser Alm':d.preset==='mar'?'Marmolada-Tag':d.preset?PRESETS[d.preset].n.replace('Sellaronda ','Sellaronda '):(d.wps&&d.wps.length?'Eigene Tour':'')}
+function dayTitle(d){return d.preset==='gj'?'Lagazuoi':d.preset==='sei'?'Seiser Alm':d.preset==='mar'?'Marmolada-Tag':d.preset?PRESETS[d.preset].n.replace('Sellaronda ','Sellaronda '):(d.wps&&d.wps.length?'Eigene Tour':'')}
 function shareWeek(){const data=btoa(unescape(encodeURIComponent(JSON.stringify({days:WEEK}))));const url=location.origin+location.pathname+'#w='+data;
  const done=()=>{PL.msg='Link kopiert – auf dem anderen Gerät öffnen, dann ist der Wochenplan dort.';planUI()};
  if(navigator.share){navigator.share({title:'Skinavi Wochenplan',url}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(done,()=>{PL.msg=url;planUI()})}else{PL.msg=url;planUI()}}
@@ -235,6 +236,7 @@ function shareWeek(){const data=btoa(unescape(encodeURIComponent(JSON.stringify(
 let RP=[],STEPS=[];
 const COLW={novice:'blau',easy:'blau',intermediate:'rot',advanced:'schwarz'};
 function mkSteps(segs){const e=GR.e,out=[];for(const [n,[i,t]] of segs.entries()){const k=e[i+2],fi=e[i+3],len=e[i+4];if(k===2)continue;
+ if(k===3){const lab=(GR.sp||{})[String(fi)]||'Sonderabschnitt';out.push({key:'S'+fi,k:3,txt:lab,t,len:0,n,ref:'',nm:lab,d:''});continue}
  let key,txt,ref='',nm='',d='';if(k===1){const l=D.lifts[fi-GR.nr];key='L'+fi;nm=l[1]||'Lift';txt='Lift '+(l[1]||'ohne Namen')}
  else{const r=D.runs[fi];nm=r[2]||'';ref=r[3]||'';d=r[1];if(!nm&&!ref){const p=out[out.length-1];if(p&&p.k===0){p.len+=len;continue}}
   key='R'+(ref||nm||fi);txt='Piste '+(ref?ref+(nm&&nm!==ref?' · '+nm:''):(nm||'ohne Namen'))+(COLW[r[1]]?' ('+COLW[r[1]]+')':'')}
@@ -278,11 +280,12 @@ function homeCheck(p,t){const s=nearest(p[0],p[1]),h=nearest(PLACES[PL.to][1],PL
  const buf=lo-t;NAV.home={state:buf<30?'bad':buf<75?'warn':'ok',latest:lo,eta:now.t};
  if(buf<30&&!NAV.said.h30){NAV.said.h30=1;say(`Achtung: Spätestens um ${hm(lo)} Uhr Richtung ${PLACES[PL.to][0]} aufbrechen.`)}}
 const BADGE={novice:'#1F6FD1',easy:'#1F6FD1',intermediate:'#D7263D',advanced:'#111'};
-function spoken(x){if(!x)return '';if(x.k===1)return 'Lift '+x.nm;return 'Piste '+(x.ref?x.ref+(x.nm&&x.nm!==x.ref?', '+x.nm:''):(x.nm||'ohne Namen'))}
+function spoken(x){if(!x)return '';if(x.k===3)return x.nm.replace(/\s*\(.*\)/,'');if(x.k===1)return 'Lift '+x.nm;return 'Piste '+(x.ref?x.ref+(x.nm&&x.nm!==x.ref?', '+x.nm:''):(x.nm||'ohne Namen'))}
 function badge(x,big){const sz=big?96:36,fs=big?(String(x.ref).length>2?40:56):17,r=big?22:10;
+ if(x.k===3)return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:#8A5A2B;font-size:${big?20:11}px">${/Taxi/.test(x.nm)?'Taxi':'Ski'}</span>`;
  if(x.k===1)return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:#5B7590"><svg width="${big?48:20}" height="${big?48:20}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 4l18 5"/><path d="M12 6.5V12"/><rect x="7" y="12" width="10" height="8" rx="2"/></svg></span>`;
  return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:${BADGE[x.d]||'#5B7590'};font-size:${fs}px${x.d==='advanced'?';box-shadow:inset 0 0 0 2px #fff':''}">${esc(x.ref||'')}</span>`}
-function sub(x){if(x.k===1)return 'Lift · '+(x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m');return [COLW[x.d],x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m'].filter(Boolean).join(' · ')}
+function sub(x){if(x.k===3)return 'Sonderabschnitt';if(x.k===1)return 'Lift · '+(x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m');return [COLW[x.d],x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m'].filter(Boolean).join(' · ')}
 function navUI(){
  document.body.classList.toggle('navmode',NAV.on);requestAnimationFrame(()=>{const a=navTop.offsetHeight,b=navNext.offsetHeight;document.body.style.setProperty('--nt',a+'px');document.body.style.setProperty('--mt',(a+b)+'px');if(map)map.invalidateSize()});
  const h=NAV.home;const hcol=h?{ok:'#1E7A4A',warn:'#C78500',bad:'#D7263D'}[h.state]:'#9aa6b2';
