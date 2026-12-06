@@ -90,7 +90,8 @@ const DIFF={novice:'leicht',easy:'leicht',intermediate:'mittel',advanced:'schwer
 let HL=[],D,GR,SU,HU,LH,OUT,map,base,routeLayer,hutLayer,me;
 const PRESETS={or:{n:'Sellaronda orange',w:[['Wolkenstein',11.76798,46.55565],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Sellajoch',11.75779,46.50159]]},gr:{n:'Sellaronda grün',w:[['Sellajoch',11.75779,46.50159],['Arabba',11.87349,46.49539],['Corvara',11.87151,46.54874],['Wolkenstein',11.76798,46.55565]]}};
 const PL={from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:'',preset:'or'};
-function usePreset(k){PL.preset=k;PL.wps=k==='mar'?[]:PRESETS[k].w.map(x=>({k:'x',c:[x[1],x[2]],n:'über '+x[0],via:1}));if(k==='mar'){const i=D.lifts.findIndex(l=>/Punta Rocca/.test(l[1]));if(i>=0)PL.wps.push({k:'l',i,n:'Marmolada (Punta Rocca)'})}}
+const SEI=['Mont Sëuc','Sanon','Panorama','Laurin','Mezdì'];
+function usePreset(k){PL.preset=k;if(k==='sei'){PL.wps=SEI.map(n=>{const i=D.lifts.findIndex(l=>l[1].startsWith(n)&&l[0][0][0]<11.69);return i<0?null:{k:'l',i,n:'Lift '+n,via:1}}).filter(Boolean);return}PL.wps=k==='mar'?[]:PRESETS[k].w.map(x=>({k:'x',c:[x[1],x[2]],n:'über '+x[0],via:1}));if(k==='mar'){const i=D.lifts.findIndex(l=>/Punta Rocca/.test(l[1]));if(i>=0)PL.wps.push({k:'l',i,n:'Marmolada (Punta Rocca)'})}}
 const NAV={on:false,demo:null,pos:null,idx:0,off:0,said:{},home:null,lastHome:0};
 
 Promise.all(['graph','data','sun','huts','lift_hours','highlights'].map(n=>fetch('data/'+n+'.json').then(r=>r.json()))).then(([g,d,s,h,lh,hl])=>{GR=g;D=d;SU=s;HU=h;LH=lh;HL=hl;init()});
@@ -163,7 +164,7 @@ function planUI(){
  sStartTop.onchange=e=>{PL.start=+e.target.value;up()};
  const up=()=>{plan();draw();planUI()};
  const opt=(a,s)=>a.map((x,i)=>`<option value="${i}"${i===s?' selected':''}>${esc(x)}</option>`).join('');
- const title=PL.preset==='mar'?'Marmolada-Tag':PL.preset?PRESETS[PL.preset].n:(PL.wps.length?'Eigene Tour':'Noch nicht geplant');
+ const title=PL.preset==='sei'?'Seiser Alm Runde':PL.preset==='mar'?'Marmolada-Tag':PL.preset?PRESETS[PL.preset].n:(PL.wps.length?'Eigene Tour':'Noch nicht geplant');
  const days=WEEK.map((d,i)=>`<button class="day${i===CUR?' cur':''}" data-day="${i}" aria-pressed="${i===CUR}"><b>Tag ${i+1}</b><span>${dLabel(d.date)}</span><small>${esc(dayTitle(d)||'offen')}</small></button>`).join('');
  const ok=PL.res&&PL.res.segs.length;const S=ok?stats():null;const buf=ok?990-PL.res.end:0;
  const dur=ok?PL.res.end-PL.start:0;
@@ -174,7 +175,7 @@ function planUI(){
   tl='<ol class="tl">'+items.map((x,n)=>`<li><span class="rail"><span class="dotv" style="${col[x[0]]}"></span>${n<items.length-1?'<span class="line"></span>':''}</span><span class="txt"><b>${x[1]}</b><span>${esc(x[2])}${x[4]!=null?` <button class="rm" data-rm="${x[4]}" aria-label="Entfernen">entfernen</button>`:''}</span></span><span class="tm">${hm(x[3])}</span></li>`).join('')+'</ol>'}
  pPlan.innerHTML=`<div class="days">${days}</div>${PL.msg&&ok?`<p class="note" style="color:#1E7A4A;margin:0 0 6px">${esc(PL.msg)}</p>`:''}<div class="eyebrow">Tag ${CUR+1} · ${dLabel(WEEK[CUR].date)} · ab Hotel</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
  ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>`:`<p class="note">${esc(PL.msg||'Wähle eine Runde oder füge ein Highlight hinzu.')}</p>`}
- <div class="chips">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join('')}</div>
+ <div class="chips">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"],["sei","Seiser Alm"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join('')}</div>
  ${tl}
  <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn primary" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
  <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>
@@ -220,13 +221,13 @@ const DAYS=6,D0=Date.UTC(2026,11,27),WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const dLabel=off=>{const d=new Date(D0+off*864e5);return WD[d.getUTCDay()]+' '+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'};
 let WEEK=null,CUR=0;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function defWeek(){return Array.from({length:DAYS},(_,i)=>({date:i,preset:['or','gr','mar'][i]||null,wps:null,start:570,lvl:2,sun:true,from:0,to:0}))}
+function defWeek(){return Array.from({length:DAYS},(_,i)=>({date:i,preset:['or','gr','mar','sei'][i]||null,wps:null,start:570,lvl:2,sun:true,from:0,to:0}))}
 function loadWeek(){let w=null;const m=location.hash.match(/^#w=(.+)$/);if(m){try{w=JSON.parse(decodeURIComponent(escape(atob(m[1]))));PL.msg='Wochenplan übernommen.';history.replaceState(null,'',location.pathname)}catch(e){}}
  WEEK=(w&&w.days)||store.get('skinavi.week')||defWeek();CUR=(w?0:store.get('skinavi.cur'))||0;if(w)saveWeek()}
 function saveWeek(){store.set('skinavi.week',WEEK);store.set('skinavi.cur',CUR)}
 function dayToPL(i){const d=WEEK[i];CUR=i;Object.assign(PL,{start:d.start,lvl:d.lvl,sun:d.sun,from:d.from,to:d.to});if(d.wps)PL.wps=JSON.parse(JSON.stringify(d.wps)),PL.preset=d.preset;else if(d.preset)usePreset(d.preset);else{PL.wps=[];PL.preset=null}}
 function PLtoDay(){const d=WEEK[CUR];Object.assign(d,{preset:PL.preset,wps:JSON.parse(JSON.stringify(PL.wps)),start:PL.start,lvl:PL.lvl,sun:PL.sun,from:PL.from,to:PL.to});if(PL.res&&PL.res.segs.length){const S=stats();d.sum={km:S.km,lifts:S.lifts,end:PL.res.end}}else d.sum=null;saveWeek()}
-function dayTitle(d){return d.preset==='mar'?'Marmolada-Tag':d.preset?PRESETS[d.preset].n.replace('Sellaronda ','Sellaronda '):(d.wps&&d.wps.length?'Eigene Tour':'')}
+function dayTitle(d){return d.preset==='sei'?'Seiser Alm':d.preset==='mar'?'Marmolada-Tag':d.preset?PRESETS[d.preset].n.replace('Sellaronda ','Sellaronda '):(d.wps&&d.wps.length?'Eigene Tour':'')}
 function shareWeek(){const data=btoa(unescape(encodeURIComponent(JSON.stringify({days:WEEK}))));const url=location.origin+location.pathname+'#w='+data;
  const done=()=>{PL.msg='Link kopiert – auf dem anderen Gerät öffnen, dann ist der Wochenplan dort.';planUI()};
  if(navigator.share){navigator.share({title:'Skinavi Wochenplan',url}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(done,()=>{PL.msg=url;planUI()})}else{PL.msg=url;planUI()}}
