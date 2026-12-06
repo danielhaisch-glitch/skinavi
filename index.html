@@ -47,6 +47,9 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
 .arw{background:none;border:0}.arw svg{filter:drop-shadow(0 1px 2px rgba(14,27,42,.35))}
 .hll[hidden]{display:none}
+.combo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:1.5px dashed #C9D3DC;background:#fff;border-radius:14px;padding:10px 14px;font:inherit;color:var(--ink);cursor:pointer;min-height:48px}.combo b{font-size:14px}.combo span{font-size:12px;color:var(--mut)}.combo.on{border:2px solid var(--acc);background:#FFF6F0}
+.tc.dim{opacity:.55}.tc .kombi{font-size:12px;font-weight:600;color:#1E7A4A}.tc .kombi.no{color:#8A3200}
+.tc .role{font-size:11px;font-weight:700;color:#fff;background:var(--acc);border-radius:6px;padding:1px 6px;align-self:flex-start;margin-bottom:2px}
 .hll .sec{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#E2550C;padding:6px 4px 0;list-style:none}
 .hlx{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}.hlx li{font-size:13px;line-height:1.35;padding-left:16px;position:relative;color:var(--ink)}.hlx li:before{content:'';position:absolute;left:2px;top:6px;width:7px;height:7px;border-radius:4px;background:#FF6A13}
 .tdesc{background:#F6F8FA;border-radius:14px;padding:12px 14px;margin:4px 0 0}.tdesc p{margin:0 0 8px;font-size:13px;color:var(--mut);line-height:1.4}.tdesc b{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#E2550C}
@@ -130,7 +133,10 @@ var ROUTES=[
  {id:'sued',sn:'Pordoi–Arabba',n:'Südrand: Pordoi & Arabba',a:'Fassatal · Arabba',lv:2,hl:['Belvedere mit Marmolada-Blick','Portados und Le Pale – ruhige Ecken zwischen Pordoi und Arabba','Fodoma, schwarze Piste in Arabba'],d:'Die Südflanke der Sella: von Canazei über den Pordoi bis in die stillen Ecken von Arabba.',b:()=>[hlw('Belvedere'),liftW(/^Portados$/,'Portados'),liftW(/^Le Pale$/,'Le Pale'),hlw('Fodoma')].filter(Boolean)},
  {id:'ost',sn:'Cinque Torri',n:'Ostrand: Cinque Torri & Lagazuoi',a:'Alta Badia · Falzarego',lv:2,hl:['Col Gallina bei den Cinque Torri','Lagazuoi auf 2.778 m','Hidden Valley zurück nach Armentarola'],d:'So weit nach Osten wie es geht: per Taxi zum Falzarego, an die Cinque Torri und über den Lagazuoi zurück.',b:()=>[vx('Corvara',[11.87151,46.54874]),vx('Armentarola',[11.9534,46.5594]),liftW(/^Col Gallina$/,'Col Gallina'),liftW(/^Falzarego - Lagazuoi/,'Lagazuoi (2.778 m)'),vx('Corvara',[11.87151,46.54874])].filter(Boolean)},
 ];
-const routeById=k=>ROUTES.find(r=>r.id===k);
+const hotelStop=st=>({k:'x',c:[PLACES[0][1],PLACES[0][2]],n:'Mittag im Hotel',stay:st});
+function comboRoute(id){const m=/^(\w+)\+(\w+)@(\d+)$/.exec(id||'');if(!m)return null;const A=ROUTES.find(r=>r.id===m[1]),B=ROUTES.find(r=>r.id===m[2]);if(!A||!B)return null;const st=+m[3];
+ return {id,combo:1,sn:(A.sn||A.n)+' + '+(B.sn||B.n),n:(A.sn||A.n)+' + '+(B.sn||B.n),a:'Vormittag & Nachmittag',lv:Math.max(A.lv,B.lv),hl:[...(A.hl||[]).slice(0,2),...(B.hl||[]).slice(0,2)],d:`Vormittags ${A.n}, ${st} Min. Mittag im Hotel, nachmittags ${B.n}.`,b:()=>[...A.b(),hotelStop(st),...B.b()]}}
+const routeById=k=>ROUTES.find(r=>r.id===k)||comboRoute(k);
 const RC={};let TF='all',TL='all';
 const KMB=[['all','Alle'],['15','bis 15'],['25','15–25'],['30','25–30'],['99','über 30']],LVB=[['all','Jedes Niveau'],['0','Entspannt'],['1','Mittel'],['2','Sportlich']],LVN=['entspannt','mittel','sportlich'];
 const rcKey=R=>R.id+'|'+PL.lvl+'|'+PL.start+'|'+PL.sun+'|'+PL.from;
@@ -142,21 +148,27 @@ function calcRoute(R){const key=rcKey(R);if(RC[key])return RC[key];const save=PL
  try{const ok=plan(null,PL.start,R.b());out=ok?{...stats(PL.res),end:PL.res.end,dur:PL.res.end-PL.start,svg:thumbSvg(PL.res)}:{fail:1}}catch(err){out={fail:1}}
  PL.res=save;PL.msg=msg;if(PL.res)buildNav();return RC[key]=out}
 function inKm(km){if(TF==='all')return true;const k=km/1000;return TF==='15'?k<=15:TF==='25'?k>15&&k<=25:TF==='30'?k>25&&k<=30:k>30}
-function toursUI(){const card=R=>{const c=RC[rcKey(R)],on=PL.preset===R.id;
+let COMBO=null;
+function toursUI(){const card=R=>{const c=RC[rcKey(R)],on=COMBO?(COMBO.a===R.id||COMBO.b===R.id):PL.preset===R.id;const role=COMBO?(COMBO.a===R.id?'Vormittag':COMBO.b===R.id?'Nachmittag':''):'';const cc=COMBO&&COMBO.a&&COMBO.a!==R.id?calcRoute(comboRoute(COMBO.a+'+'+R.id+'@'+COMBO.st)):null;
   const meta=!c?'<span class="mt ld">wird berechnet …</span>':c.fail?'<span class="mt">mit deiner Pistenwahl/Startzeit nicht vor Liftschluss machbar</span>':`<span class="mt"><b>${fmtKm(c.km)}</b> Abfahrt · ${Math.floor(c.dur/60)}:${String(Math.round(c.dur%60)).padStart(2,'0')} h · ${c.lifts} Lifte</span>`;
-  return `<li><button class="tc${on?' on':''}" data-tour="${R.id}" aria-pressed="${on}"><span class="th">${c&&c.svg?c.svg:''}</span><span class="tx"><span class="ar">${esc(R.a)}</span><b>${esc(R.n)}</b>${meta}<span class="ds">${esc(R.d)}</span>${R.hl?`<ul class="hlx">${R.hl.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<span class="tgs"><span class="tg">${LVN[R.lv]}</span>${c&&!c.fail?`<span class="tg sun">☀ ${c.sun} % Sonne</span><span class="tg">zurück ${hm(c.end)}</span>`:''}</span></span></button></li>`};
+  return `<li><button class="tc${on?' on':''}${cc&&cc.fail?' dim':''}" data-tour="${R.id}" aria-pressed="${on}"><span class="th">${c&&c.svg?c.svg:''}</span><span class="tx">${role?`<span class="role">${role}</span>`:''}<span class="ar">${esc(R.a)}</span><b>${esc(R.n)}</b>${meta}${cc?`<span class="kombi ${cc.fail?'no':''}">${cc.fail?'Als Nachmittag zu lang für heute':`Als Nachmittag: zusammen ${fmtKm(cc.km)}, zurück ${hm(cc.end)}`}</span>`:''}<span class="ds">${esc(R.d)}</span>${R.hl?`<ul class="hlx">${R.hl.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<span class="tgs"><span class="tg">${LVN[R.lv]}</span>${c&&!c.fail?`<span class="tg sun">☀ ${c.sun} % Sonne</span><span class="tg">zurück ${hm(c.end)}</span>`:''}</span></span></button></li>`};
  const list=ROUTES.filter(R=>{const c=RC[rcKey(R)];if(TL!=='all'&&R.lv!==+TL)return false;if(TF==='all')return true;return c&&!c.fail&&inKm(c.km)});
  list.sort((a,b)=>((RC[rcKey(a)]||{}).km||0)-((RC[rcKey(b)]||{}).km||0));
  const pending=ROUTES.some(R=>!RC[rcKey(R)]);
  hlv.innerHTML=`<div class="hlh"><div class="r"><button class="back" id="tBack" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Tourvorschläge</h1><span class="cnt">${list.length} von ${ROUTES.length}</span></div>
  <div class="seg" role="group" aria-label="Länge">${KMB.map(([k,l])=>`<button data-tf="${k}" aria-pressed="${TF===k}">${l}</button>`).join('')}</div>
  <div class="fl">${LVB.map(([k,l])=>`<button class="btn chip" data-tl="${k}" aria-pressed="${TL===k}">${l}</button>`).join('')}</div>
+ <button class="combo${COMBO?' on':''}" id="tCombo" aria-pressed="${!!COMBO}"><b>Zwei Touren kombinieren</b><span>${COMBO?'Wähle eine Tour für den Vormittag und eine für den Nachmittag':'Mittags zurück ins Hotel, nachmittags eine zweite Runde'}</span></button>
  <p class="note" style="margin:0">Tag ${CUR+1} · Start ${hm(PL.start)} ab ${esc(PLACES[PL.from][0].replace(' (Plan de Gralba)',''))} · Länge in Abfahrts-km</p></div>
  <ul class="hll">${list.map(card).join('')||`<li class="note" style="padding:20px 4px">${pending?'Touren werden berechnet …':'Keine Tour in dieser Länge. Probier einen anderen Filter.'}</li>`}</ul>`;
+ if(COMBO){const R=COMBO.a&&COMBO.b?comboRoute(COMBO.a+'+'+COMBO.b+'@'+COMBO.st):null,c=R?calcRoute(R):null;const nm=id=>id?esc(ROUTES.find(r=>r.id===id).sn||ROUTES.find(r=>r.id===id).n):'–';
+  hlv.insertAdjacentHTML('beforeend',`<div class="hlf"><span class="tx"><b>${nm(COMBO.a)} + ${nm(COMBO.b)}</b><span>${c?c.fail?'Zusammen nicht vor Liftschluss machbar':`${fmtKm(c.km)} Abfahrt · ${c.lifts} Lifte · zurück ${hm(c.end)}`:'Vormittag und Nachmittag wählen'}</span><label class="chk" style="min-height:32px;font-size:13px;gap:6px">Mittag im Hotel <select id="tStay" style="min-height:32px;font-size:14px">${[30,45,60,90,120].map(m=>`<option value="${m}"${m===COMBO.st?' selected':''}>${m} Min.</option>`).join('')}</select></label></span><button class="btn primary" id="tTake" style="min-height:48px;padding:0 16px"${c&&!c.fail?'':' disabled'}>Übernehmen</button></div>`);
+  tStay.onchange=e=>{COMBO.st=+e.target.value;toursUI()};tTake.onclick=()=>{usePreset(R.id);COMBO=null;hlv.classList.remove('open');plan();draw();planUI();document.querySelector('.sheet').scrollTop=0}}
+ tCombo.onclick=()=>{COMBO=COMBO?null:{a:null,b:null,st:60};toursUI()};
  tBack.onclick=()=>{hlv.classList.remove('open');planUI()};
  for(const b of hlv.querySelectorAll('[data-tf]'))b.onclick=()=>{TF=b.dataset.tf;toursUI()};
  for(const b of hlv.querySelectorAll('[data-tl]'))b.onclick=()=>{TL=b.dataset.tl;toursUI()};
- for(const b of hlv.querySelectorAll('[data-tour]'))b.onclick=()=>{usePreset(b.dataset.tour);hlv.classList.remove('open');plan();draw();planUI();document.querySelector('.sheet').scrollTop=0};
+ for(const b of hlv.querySelectorAll('[data-tour]'))b.onclick=()=>{const id=b.dataset.tour;if(COMBO){if(COMBO.a===id)COMBO.a=null;else if(COMBO.b===id)COMBO.b=null;else if(!COMBO.a)COMBO.a=id;else COMBO.b=id;toursUI();return}usePreset(id);hlv.classList.remove('open');plan();draw();planUI();document.querySelector('.sheet').scrollTop=0};
  const next=ROUTES.find(R=>!RC[rcKey(R)]);if(next)setTimeout(()=>{calcRoute(next);if(hlv.classList.contains('open')&&HLM==='tours')toursUI()},30)}
 function openTours(){HLM='tours';hlv.classList.add('open');hlv.setAttribute('aria-label','Tourvorschläge');toursUI()}
 function usePreset(k){const R=routeById(k);PL.preset=R?k:null;PL.wps=R?R.b():[]}
@@ -209,10 +221,10 @@ function routeLeg(s,t,t0,useSun=true){const n=GR.xy.length,C=new Float64Array(n)
    const v=e[i+1],nc=c+cost;if(nc<C[v]){C[v]=nc;T[v]=T[u]+dt;PE[v]=i;hpush(h,[nc,v])}}}
  if(!isFinite(C[t]))return null;const path=[];let v=t;while(v!==s){const i=PE[v];path.push(i);v=e[i]}path.reverse();return {path,t:T[t]}}
 function plan(fromNode,t0,wps){
- const pts=[fromNode??nearest(PLACES[PL.from][1],PLACES[PL.from][2])],mark=[];wps=wps??PL.wps;
- for(const w of wps){if(w.k==='x'){pts.push(nearest(w.c[0],w.c[1]));mark.push(pts.length-1);continue}if(w.k==='p'){pts.push(HL[w.i].s);pts.push(HL[w.i].t);mark.push(pts.length-1);continue}if(w.k==='h')pts.push(nearest(HU[w.i].c[0],HU[w.i].c[1]));else{const [a,b]=w.k==='r'?groupNodes(w.g||[w.i]):featNodes(GR.nr+w.i);if(a!=null){pts.push(a);if(w.k==='r')pts.push(b)}}mark.push(pts.length-1)}
+ const pts=[fromNode??nearest(PLACES[PL.from][1],PLACES[PL.from][2])],mark=[],stay={};wps=wps??PL.wps;const M=w=>{mark.push(pts.length-1);if(w.stay)stay[pts.length-1]=(stay[pts.length-1]||0)+w.stay};
+ for(const w of wps){if(w.k==='x'){pts.push(nearest(w.c[0],w.c[1]));M(w);continue}if(w.k==='p'){pts.push(HL[w.i].s);pts.push(HL[w.i].t);M(w);continue}if(w.k==='h')pts.push(nearest(HU[w.i].c[0],HU[w.i].c[1]));else{const [a,b]=w.k==='r'?groupNodes(w.g||[w.i]):featNodes(GR.nr+w.i);if(a!=null){pts.push(a);if(w.k==='r')pts.push(b)}}M(w)}
  pts.push(nearest(PLACES[PL.to][1],PLACES[PL.to][2]));
- let t=t0??PL.start,segs=[],at={},atSeg={};for(let j=0;j<pts.length-1;j++){if(pts[j]===pts[j+1]){at[j+1]=t;atSeg[j+1]=segs.length;continue}
+ let t=t0??PL.start,segs=[],at={},atSeg={};for(let j=0;j<pts.length-1;j++){if(stay[j])t+=stay[j];if(pts[j]===pts[j+1]){at[j+1]=t;atSeg[j+1]=segs.length;continue}
   const r=routeLeg(pts[j],pts[j+1],t);if(!r){PL.res=null;PL.msg='Keine Route gefunden – Ziel mit dieser Pistenwahl oder zu dieser Uhrzeit (Liftschluss) nicht erreichbar.';return false}
   let tt=t;for(const i of r.path){segs.push([i,tt]);tt+=GR.e[i+5]/60}t=r.t;at[j+1]=t;atSeg[j+1]=segs.length}
  PL.res={segs,end:t,wpT:mark.map(m=>at[m]),wpSeg:mark.map(m=>atSeg[m]),wps:wps.slice()};PL.msg='';buildNav();return true}
@@ -250,7 +262,7 @@ function planUI(){
  const ok=PL.res&&PL.res.segs.length;const S=ok?stats():null;const buf=ok?990-PL.res.end:0;
  const dur=ok?PL.res.end-PL.start:0;
  let tl='';if(ok){const items=[[ 'start',esc(PLACES[PL.from][0].replace(' (Plan de Gralba)','')),'Start',PL.start]];
-  PL.res.wps.forEach((w,j)=>{if(!w.via){let sub=w.k==='h'?'Hütte':w.k==='p'?'Highlight':'Ziel';if(w.k==='h'){const S=hutSun(HU[w.i],PL.res.wpT[j]);if(S)sub+=' · '+(S.on?'☀ ':'')+S.txt}items.push([w.k==='h'?'hut':'wp',esc(w.n),sub,PL.res.wpT[j],j])}});
+  PL.res.wps.forEach((w,j)=>{if(!w.via){let sub=w.stay?`Pause ${w.stay} Min. · weiter um ${hm(PL.res.wpT[j]+w.stay)}`:w.k==='h'?'Hütte':w.k==='p'?'Highlight':'Ziel';if(w.k==='h'){const S=hutSun(HU[w.i],PL.res.wpT[j]);if(S)sub+=' · '+(S.on?'☀ ':'')+S.txt}items.push([w.k==='h'?'hut':'wp',esc(w.n),sub,PL.res.wpT[j],j])}});
   items.push(['end','Zurück: '+esc(PLACES[PL.to][0].replace(' (Plan de Gralba)','')),buf>=0?`${Math.round(buf)} Min. vor Liftschluss`:'nach Liftschluss!',PL.res.end]);
   const col={start:'background:#0E1B2A',wp:'background:#FF6A13',hut:'background:#fff;border:3px solid #8A5A2B',end:`background:${buf>=60?'#1E7A4A':buf>=20?'#C78500':'#D7263D'}`};
   tl='<ol class="tl">'+items.map((x,n)=>`<li><span class="rail"><span class="dotv" style="${col[x[0]]}"></span>${n<items.length-1?'<span class="line"></span>':''}</span><span class="txt"><b>${x[1]}</b><span>${esc(x[2])}${x[4]!=null?` <button class="rm" data-rm="${x[4]}" aria-label="Entfernen">entfernen</button>`:''}</span></span><span class="tm">${hm(x[3])}</span></li>`).join('')+'</ol>'}
