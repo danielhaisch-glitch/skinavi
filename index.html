@@ -44,6 +44,7 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 #hlv{position:fixed;inset:0;background:var(--bg);z-index:1500;display:none;flex-direction:column}
 #hlv.open{display:flex}
 .days{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 12px;padding:0 20px 2px}.day{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:84px;padding:8px 12px;border-radius:14px;border:1.5px solid #D2DAE0;background:#fff;color:var(--ink);font:13px Inter,sans-serif;cursor:pointer;text-align:left}.day b{font-size:13px}.day span{font-size:12px;color:var(--mut)}.day small{font-size:11px;color:#E2550C;font-weight:600;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.day.cur{background:var(--ink);border-color:var(--ink);color:#fff}.day.cur span{color:#C9D3DC}.day.cur small{color:#FFB400}
+.tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
 .hll[hidden]{display:none}
 .basetiles{filter:grayscale(1) brightness(1.08) contrast(.85);opacity:.55}
 .tip{background:#fff;border:0;border-radius:8px;box-shadow:0 2px 6px rgba(14,27,42,.2);font:600 12px Inter,sans-serif;color:#0E1B2A;padding:3px 8px}.tip:before{display:none}
@@ -52,7 +53,7 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .back{width:44px;height:44px;border-radius:22px;border:0;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .fl{display:flex;gap:8px;overflow-x:auto}.fl .btn{height:36px;min-height:36px;font-size:13px;border-width:1px}
 .hll{flex:1;overflow:auto;padding:4px 20px 12px;display:flex;flex-direction:column;gap:10px;list-style:none;margin:0}
-.hlc{background:#fff;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center}.hlc.on{box-shadow:inset 0 0 0 2px var(--acc)}
+.hlc{background:#fff;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start}.hlc.on{box-shadow:inset 0 0 0 2px var(--acc)}
 .hlc .dt{width:12px;height:12px;border-radius:6px;flex:none}.hlc .tx{flex:1;display:flex;flex-direction:column;gap:2px}.hlc .tx b{font-size:15px}.hlc .tx span{font-size:12px;color:var(--mut)}
 .add{width:44px;height:44px;border-radius:22px;border:1.5px solid #D2DAE0;background:#fff;font-size:22px;line-height:1;cursor:pointer;flex:none;color:var(--ink)}.hlc.on .add{background:var(--acc);border:0;color:#fff;font-size:18px}
 .hlf{padding:12px 20px calc(16px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}.hlf .tx{flex:1;display:flex;flex-direction:column}.hlf .tx span{font-size:12px;color:var(--mut)}
@@ -105,7 +106,7 @@ function init(){
  const hz=()=>{if(map.getZoom()>=14)map.addLayer(hutLayer);else map.removeLayer(hutLayer)};map.on('zoomend',hz);
  for(const [i,r] of D.runs.entries()){if(r[1]==='freeride')continue;L.polyline(r[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(short(r[2])||'Piste')}</b> ${r[3]?'Nr. '+esc(r[3]):''}<br>${esc(DIFF[r[1]]||'')}<br><button data-k="r" data-i="${i}">Als Ziel</button>`).addTo(base)}
  for(const [i,l] of D.lifts.entries())L.polyline(l[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(l[1]||'Lift')}</b><br>Letzte Fahrt ${esc(LH[i]||'?')}<br><button data-k="l" data-i="${i}">Als Ziel</button>`).addTo(base);
- for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:5,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:2}).bindPopup(`<b>${esc(h.n)}</b><br>${esc(h.ele)} m<br><button data-k="h" data-i="${i}">Als Ziel</button>`).addTo(hutLayer);
+ for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:5,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:2}).bindPopup(()=>`<b>${esc(h.n)}</b> · ${esc(h.ele)} m<div class="pp">${hutTags(h,750)}</div><button data-k="h" data-i="${i}">Als Ziel</button>`,{maxWidth:260}).addTo(hutLayer);
  document.addEventListener('click',ev=>{const b=ev.target.closest('.leaflet-popup-content button');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;
   PL.wps.push({k,i,n:k==='h'?HU[i].n:k==='l'?(D.lifts[i][1]||'Lift'):(short(D.runs[i][2])||'Piste')});map.closePopup();plan();draw();planUI()});
  loadWeek();dayToPL(CUR);plan();draw();planUI();
@@ -167,7 +168,7 @@ function planUI(){
  const ok=PL.res&&PL.res.segs.length;const S=ok?stats():null;const buf=ok?990-PL.res.end:0;
  const dur=ok?PL.res.end-PL.start:0;
  let tl='';if(ok){const items=[[ 'start',esc(PLACES[PL.from][0].replace(' (Plan de Gralba)','')),'Start',PL.start]];
-  PL.res.wps.forEach((w,j)=>{if(!w.via)items.push([w.k==='h'?'hut':'wp',esc(w.n),w.k==='h'?'Hütte':w.k==='p'?'Highlight':'Ziel',PL.res.wpT[j],j])});
+  PL.res.wps.forEach((w,j)=>{if(!w.via){let sub=w.k==='h'?'Hütte':w.k==='p'?'Highlight':'Ziel';if(w.k==='h'){const S=hutSun(HU[w.i],PL.res.wpT[j]);if(S)sub+=' · '+(S.on?'☀ ':'')+S.txt}items.push([w.k==='h'?'hut':'wp',esc(w.n),sub,PL.res.wpT[j],j])}});
   items.push(['end','Zurück: '+esc(PLACES[PL.to][0].replace(' (Plan de Gralba)','')),buf>=0?`${Math.round(buf)} Min. vor Liftschluss`:'nach Liftschluss!',PL.res.end]);
   const col={start:'background:#0E1B2A',wp:'background:#FF6A13',hut:'background:#fff;border:3px solid #8A5A2B',end:`background:${buf>=60?'#1E7A4A':buf>=20?'#C78500':'#D7263D'}`};
   tl='<ol class="tl">'+items.map((x,n)=>`<li><span class="rail"><span class="dotv" style="${col[x[0]]}"></span>${n<items.length-1?'<span class="line"></span>':''}</span><span class="txt"><b>${x[1]}</b><span>${esc(x[2])}${x[4]!=null?` <button class="rm" data-rm="${x[4]}" aria-label="Entfernen">entfernen</button>`:''}</span></span><span class="tm">${hm(x[3])}</span></li>`).join('')+'</ol>'}
@@ -188,8 +189,15 @@ function planUI(){
  bGo.onclick=()=>startNav(false);bDemo2.onclick=()=>startNav(true);
  if(PL.res&&routeLayer.getLayers().length)map.fitBounds(L.featureGroup(routeLayer.getLayers()).getBounds(),{paddingTopLeft:[20,70],paddingBottomRight:[20,20]});
 }
+function hutSun(h,t){if(!h.sun)return null;const i=Math.min(32,Math.max(0,Math.round((t-510)/15)));const on=h.sun[i]==='1';let j=i;while(j<32&&h.sun[j+1]===h.sun[i])j++;const tt=510+(j+1)*15;
+ if(on)return {on,txt:j>=32?'Sonne bis Sonnenuntergang':'Sonne bis ca. '+hm(tt)};const k=h.sun.indexOf('1',i);return {on,txt:k<0?'heute kein Sonnenplatz mehr':'Sonne ab ca. '+hm(510+k*15)}}
+function hutTags(h,t){const S=hutSun(h,t??750),tg=[];if(S)tg.push(`<span class="tg ${S.on?'sun':''}">${S.on?'☀ ':''}${esc(S.txt)}</span>`);
+ if(h.out)tg.push('<span class="tg">Terrasse</span>');for(const c of h.cu||[])tg.push(`<span class="tg">${esc(c)}</span>`);
+ if(h.veg)tg.push('<span class="tg">vegetarisch</span>');if(h.self)tg.push('<span class="tg">Selbstbedienung</span>');if(h.res)tg.push('<span class="tg">Reservierung</span>');if(h.card)tg.push('<span class="tg">Kartenzahlung</span>');if(h.kids)tg.push('<span class="tg">Kinderbereich</span>');
+ const links=[];if(h.tel)links.push(`<a class="lk" href="tel:${esc(h.tel.replace(/[^+\d]/g,''))}">Anrufen</a>`);if(h.web&&/^https?:/.test(h.web))links.push(`<a class="lk" href="${esc(h.web)}" target="_blank" rel="noopener">Website</a>`);
+ return `<span class="tgs">${tg.join('')}</span>${links.length?`<span class="lks">${links.join('')}</span>`:''}`}
 function hutList(){const on=hutsOnRoute(),ids=new Set(on.map(x=>x.i));
- const row=(h,t)=>{const sel=PL.wps.some(w=>w.k==='h'&&w.i===h.i);return `<li class="hlc${sel?' on':''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="tx"><b>${esc(h.n)}</b><span>${t!=null?(t>=705&&t<=795?'<b style="color:#E2550C">Mittag</b> · ':'')+'an der Route · ca. '+hm(t)+' Uhr':'abseits der Route'} · ${esc(h.ele)} m${h.oh?' · '+esc(h.oh):''}</span></span><button class="add" data-hut="${h.i}" aria-label="${esc(h.n)} ${sel?'entfernen':'hinzufügen'}">${sel?'✓':'+'}</button></li>`};
+ const row=(h,t)=>{const sel=PL.wps.some(w=>w.k==='h'&&w.i===h.i);return `<li class="hlc${sel?' on':''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="tx"><b>${esc(h.n)}</b><span>${t!=null?(t>=705&&t<=795?'<b style="color:#E2550C">Mittag</b> · ':'')+'an der Route · ca. '+hm(t)+' Uhr':'abseits der Route'} · ${esc(String(h.ele).replace(/\B(?=(\d{3})+$)/g,'.'))} m</span>${hutTags(h,t)}</span><button class="add" data-hut="${h.i}" aria-label="${esc(h.n)} ${sel?'entfernen':'hinzufügen'}">${sel?'✓':'+'}</button></li>`};
  const rest=HU.map((h,i)=>({...h,i})).filter(h=>!ids.has(h.i)).sort((a,b)=>a.n.localeCompare(b.n));
  return `<ul class="hll">${on.length?'<li class="note" style="padding:0 4px">An deiner Route, nach Uhrzeit</li>'+on.map(h=>row(h,h.t)).join(''):'<li class="note">Keine Hütte direkt an der Route.</li>'}<li class="note" style="padding:8px 4px 0">Weitere Hütten (Umweg)</li>${rest.map(h=>row(h,null)).join('')}</ul>`}
 function hlUI(){const COLHL={easy:'#1F6FD1',intermediate:'#D7263D',advanced:'#111'},CW={easy:'blau',intermediate:'rot',advanced:'schwarz'};
