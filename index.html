@@ -159,7 +159,7 @@ function toursUI(){const card=R=>{const c=RC[rcKey(R)],on=PL.preset===R.id;
  const next=ROUTES.find(R=>!RC[rcKey(R)]);if(next)setTimeout(()=>{calcRoute(next);if(hlv.classList.contains('open')&&HLM==='tours')toursUI()},30)}
 function openTours(){HLM='tours';hlv.classList.add('open');hlv.setAttribute('aria-label','Tourvorschläge');toursUI()}
 function usePreset(k){const R=routeById(k);PL.preset=R?k:null;PL.wps=R?R.b():[]}
-const NAV={on:false,demo:null,pos:null,idx:0,off:0,said:{},home:null,lastHome:0};
+var NAV={on:false,demo:null,pos:null,idx:0,off:0,said:{},home:null,lastHome:0};
 
 Promise.all(['graph','data','sun','huts','lift_hours','highlights'].map(n=>fetch('data/'+n+'.json').then(r=>r.json()))).then(([g,d,s,h,lh,hl])=>{GR=g;D=d;SU=s;HU=h;LH=lh;HL=hl;init()});
 
@@ -299,7 +299,7 @@ ${HLM==='hl'?`<div class="fl">${AREAS.map(a=>`<button class="btn chip" data-f="$
 }
 
 /* ---------- Wochenplan ---------- */
-const DAYS=6,D0=Date.UTC(2026,11,27),WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const DAYS=6,D0=Date.UTC(2027,0,2),WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const dLabel=off=>{const d=new Date(D0+off*864e5);return WD[d.getUTCDay()]+' '+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'};
 let WEEK=null,CUR=0;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -341,7 +341,7 @@ function snap(p){let best=null;for(let n=0;n<RP.length;n++){const s=RP[n];const 
 function say(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function startNav(demo){
  if(!PL.res||!PL.res.segs.length){navUI();return}
- NAV.on=true;NAV.idx=0;NAV.said={};NAV.off=0;
+ NAV.on=true;NAV.idx=0;NAV.said={};NAV.off=0;NAV.dropped=null;
  try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
  if(demo){let along=0;const total=RP.length?RP[RP.length-1].cum+RP[RP.length-1].len:0;clearInterval(NAV.demo);
   NAV.demo=setInterval(()=>{along+=60;if(along>=total){clearInterval(NAV.demo);return}let s=RP.find(x=>x.cum+x.len>=along);const u=(along-s.cum)/(s.len||1);onPos([s.a[0]+(s.b[0]-s.a[0])*u,s.a[1]+(s.b[1]-s.a[1])*u],s.t)},700)}
@@ -358,8 +358,13 @@ function onPos(p,simT){NAV.pos=p;NAV.simT=simT;
  if(nx){const d=nx.at-NAV.along;if(d<150&&!NAV.said['n'+nx.at]){NAV.said['n'+nx.at]=1;say('Gleich: '+spoken(nx))}}
  const t=simT??nowMin();if(t-NAV.lastHome>2||NAV.home==null){NAV.lastHome=t;homeCheck(p,t)}
  navUI()}
-function reroute(p){const n=nearest(p[0],p[1]);const t=NAV.simT??nowMin();const passed=PL.res.wpSeg.filter(sg=>sg<=NAV.idx).length;
- const ok=plan(n,t,PL.res.wps.slice(passed));if(ok){draw();NAV.idx=0;NAV.said={};say('Route neu berechnet. '+(STEPS[0]?spoken(STEPS[0]):''))}navUI()}
+function reroute(p){const n=nearest(p[0],p[1]);const t=NAV.simT??nowMin();const old=PL.res;const passed=old.wpSeg.filter(sg=>sg<=NAV.idx).length;
+ let rem=old.wps.slice(passed);const dropped=[];let ok=plan(n,t,rem);
+ while(!ok&&rem.length){const w=rem.pop();if(!w.via)dropped.unshift(w.n);ok=plan(n,t,rem)}
+ if(!ok){PL.res=old;buildNav();if(!NAV.said.home){NAV.said.home=1;say('Achtung: Von hier ist der Heimweg mit Liften nicht mehr möglich.')}navUI();return}
+ draw();NAV.idx=0;NAV.said={};NAV.dropped=dropped;
+ const why=dropped.length?`${dropped.join(' und ')} ${dropped.length>1?'entfallen':'entfällt'}, sonst schaffst du den Liftschluss nicht. `:'';
+ say('Route neu berechnet. '+why+(STEPS[0]?spoken(STEPS[0]):''));navUI()}
 function homeCheck(p,t){const s=nearest(p[0],p[1]),h=nearest(PLACES[PL.to][1],PLACES[PL.to][2]);
  const ok=x=>routeLeg(s,h,x,false);const now=ok(t);if(!now){NAV.home={state:'bad'};if(!NAV.said.home){NAV.said.home=1;say('Achtung: Der Heimweg mit Liften ist nicht mehr möglich.')}return}
  let lo=t,hi=t+300;if(ok(hi)){NAV.home={state:'ok',latest:null,eta:now.t};return}
@@ -378,7 +383,7 @@ function navUI(){
  const h=NAV.home;const hcol=h?{ok:'#1E7A4A',warn:'#C78500',bad:'#D7263D'}[h.state]:'#9aa6b2';
  const htxt=!h?'Heimweg wird berechnet':h.state==='bad'&&!h.latest?'Heimweg per Lift nicht mehr möglich':h.latest?`aufbrechen bis ${hm(h.latest)}`:'genug Zeit bis Liftschluss';
  if(NAV.on){const cur=NAV.cur||STEPS[0],nx=NAV.next;
-  navTop.innerHTML=cur?`<div class="nt-l">Jetzt fahren</div><div class="nt-m">${badge(cur,true)}<div class="nt-n"><b>${esc(cur.k===1?cur.nm:(cur.nm||(cur.ref?'Piste '+cur.ref:'Piste')))}</b><span>${esc(sub(cur))}</span></div></div>`:'';
+  navTop.innerHTML=cur?`<div class="nt-l">${NAV.dropped&&NAV.dropped.length?"Ohne "+esc(NAV.dropped.join(", "))+" – wegen Liftschluss":"Jetzt fahren"}</div><div class="nt-m">${badge(cur,true)}<div class="nt-n"><b>${esc(cur.k===1?cur.nm:(cur.nm||(cur.ref?'Piste '+cur.ref:'Piste')))}</b><span>${esc(sub(cur))}</span></div></div>`:'';
   navNext.innerHTML=NAV.err?`<b style="color:#D7263D">${esc(NAV.err)}</b>`:nx?`<span class="nn-l">Danach</span>${badge(nx,false)}<b>${esc(nx.k===1?nx.nm:(nx.nm||'Piste '+(nx.ref||'')))}</b><span class="nn-d">${NAV.along!=null?'in '+((nx.at-NAV.along)>=1000?((nx.at-NAV.along)/1000).toFixed(1).replace('.',',')+' km':Math.max(0,Math.round((nx.at-NAV.along)/10)*10)+' m'):''}</span>`:'<b>Ziel erreicht</b>';
   navBot.innerHTML=`<span class="hd" style="background:${hcol}"></span><span class="hb"><b>${h&&h.state!=='ok'?'Heimweg knapp':'Heimweg ok'}</b><span>${esc(htxt)}</span></span><button class="btn" id="bSay" aria-label="Ansage wiederholen" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button><button class="btn dark" id="bStop">Beenden</button>`;
   bStop.onclick=stopNav;bSay.onclick=()=>say(spoken(NAV.cur||STEPS[0]));return}
