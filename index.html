@@ -44,6 +44,7 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 #hlv{position:fixed;inset:0;background:var(--bg);z-index:1500;display:none;flex-direction:column}
 #hlv.open{display:flex}
 .hll[hidden]{display:none}
+.basetiles{filter:grayscale(1) brightness(1.08) contrast(.85);opacity:.55}
 .tip{background:#fff;border:0;border-radius:8px;box-shadow:0 2px 6px rgba(14,27,42,.2);font:600 12px Inter,sans-serif;color:#0E1B2A;padding:3px 8px}.tip:before{display:none}
 .hlh{padding:calc(14px + env(safe-area-inset-top)) 20px 10px;display:flex;flex-direction:column;gap:10px}
 .hlh .r{display:flex;align-items:center;gap:10px}.hlh h1{margin:0;font-size:26px}.hlh .cnt{margin-left:auto;font-size:13px;color:var(--mut)}
@@ -95,7 +96,7 @@ Promise.all(['graph','data','sun','huts','lift_hours','highlights'].map(n=>fetch
 function init(){
  OUT=Array.from({length:GR.xy.length},()=>[]);for(let i=0;i<GR.e.length;i+=6)OUT[GR.e[i]].push(i);
  map=L.map('map',{zoomControl:false}).setView([46.52,11.8],12);
- L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:18,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,className:'basetiles',attribution:'© OpenStreetMap'}).addTo(map);
  const net=L.layerGroup().addTo(map);base=L.layerGroup().addTo(map);routeLayer=L.layerGroup().addTo(map);hutLayer=L.layerGroup();
  const PC={novice:'#1F6FD1',easy:'#1F6FD1',intermediate:'#D7263D',advanced:'#111'};
  for(const r of D.runs){if(r[1]==='freeride'||r[1]==='connection')continue;L.polyline(r[0].map(p=>[p[1],p[0]]),{color:PC[r[1]]||'#8a97a5',weight:2,opacity:.35,interactive:false}).addTo(net)}
@@ -138,7 +139,7 @@ function plan(fromNode,t0,wps){
 function draw(){routeLayer.clearLayers();if(!PL.res)return;const e=GR.e;
  for(const [i,t] of PL.res.segs){const a=GR.xy[e[i]],b=GR.xy[e[i+1]],k=e[i+2];if(k!==1)L.polyline([[a[1],a[0]],[b[1],b[0]]],{color:'#fff',weight:11,opacity:1,interactive:false}).addTo(routeLayer)}
  for(const [i,t] of PL.res.segs){const a=GR.xy[e[i]],b=GR.xy[e[i+1]],k=e[i+2];
-  const c=k===1?'#0E1B2A':k===2?'#8a97a5':(sunAt(e[i+3],t)>.5?'#FFB400':'#3D5A80');
+  const c=k===1?'#0E1B2A':k===2?'#8a97a5':'#FF6A13';
   L.polyline([[a[1],a[0]],[b[1],b[0]]],{color:c,weight:k===1?3:7,opacity:1,dashArray:k===1?'1 7':null,lineCap:'round',interactive:false}).addTo(routeLayer)}
  for(const w of PL.wps){if(w.k==='h'){const h=HU[w.i];L.circleMarker([h.c[1],h.c[0]],{radius:8,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:3}).bindTooltip(h.n,{permanent:true,direction:'top',offset:[0,-8],className:'tip'}).addTo(routeLayer)}}
  {const h=PLACES[PL.from];L.circleMarker([h[2],h[1]],{radius:9,color:'#fff',fillColor:'#0E1B2A',fillOpacity:1,weight:3}).addTo(routeLayer)}}
@@ -168,7 +169,7 @@ function planUI(){
   const col={start:'background:#0E1B2A',wp:'background:#FF6A13',hut:'background:#fff;border:3px solid #8A5A2B',end:`background:${buf>=60?'#1E7A4A':buf>=20?'#C78500':'#D7263D'}`};
   tl='<ol class="tl">'+items.map((x,n)=>`<li><span class="rail"><span class="dotv" style="${col[x[0]]}"></span>${n<items.length-1?'<span class="line"></span>':''}</span><span class="txt"><b>${x[1]}</b><span>${esc(x[2])}${x[4]!=null?` <button class="rm" data-rm="${x[4]}" aria-label="Entfernen">entfernen</button>`:''}</span></span><span class="tm">${hm(x[3])}</span></li>`).join('')+'</ol>'}
  pPlan.innerHTML=`<div class="eyebrow">Rundtour ab Hotel</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
- ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>${sunbar()}`:`<p class="note">${esc(PL.msg||'Wähle eine Runde oder füge ein Highlight hinzu.')}</p>`}
+ ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>`:`<p class="note">${esc(PL.msg||'Wähle eine Runde oder füge ein Highlight hinzu.')}</p>`}
  <div class="chips">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join('')}</div>
  ${tl}
  <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn primary" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
