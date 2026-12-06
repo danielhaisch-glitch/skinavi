@@ -43,6 +43,7 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 /* highlights overlay */
 #hlv{position:fixed;inset:0;background:var(--bg);z-index:1500;display:none;flex-direction:column}
 #hlv.open{display:flex}
+.days{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 12px;padding:0 20px 2px}.day{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:84px;padding:8px 12px;border-radius:14px;border:1.5px solid #D2DAE0;background:#fff;color:var(--ink);font:13px Inter,sans-serif;cursor:pointer;text-align:left}.day b{font-size:13px}.day span{font-size:12px;color:var(--mut)}.day small{font-size:11px;color:#E2550C;font-weight:600;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.day.cur{background:var(--ink);border-color:var(--ink);color:#fff}.day.cur span{color:#C9D3DC}.day.cur small{color:#FFB400}
 .hll[hidden]{display:none}
 .basetiles{filter:grayscale(1) brightness(1.08) contrast(.85);opacity:.55}
 .tip{background:#fff;border:0;border-radius:8px;box-shadow:0 2px 6px rgba(14,27,42,.2);font:600 12px Inter,sans-serif;color:#0E1B2A;padding:3px 8px}.tip:before{display:none}
@@ -107,7 +108,7 @@ function init(){
  for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:5,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:2}).bindPopup(`<b>${esc(h.n)}</b><br>${esc(h.ele)} m<br><button data-k="h" data-i="${i}">Als Ziel</button>`).addTo(hutLayer);
  document.addEventListener('click',ev=>{const b=ev.target.closest('.leaflet-popup-content button');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;
   PL.wps.push({k,i,n:k==='h'?HU[i].n:k==='l'?(D.lifts[i][1]||'Lift'):(short(D.runs[i][2])||'Piste')});map.closePopup();plan();draw();planUI()});
- usePreset('or');plan();draw();planUI();
+ loadWeek();dayToPL(CUR);plan();draw();planUI();
 }
 function tab(t){}
 
@@ -155,12 +156,14 @@ function sunbar(){const e=GR.e,segs=PL.res.segs;if(!segs.length)return '';const 
  return `<div class="sunbar">${parts.map(([c,w])=>`<div style="flex:${Math.max(w,.1)};background:${c==='s'?'#FFB400':'#B8C4CE'}"></div>`).join('')}</div><div class="sunlbl"><span>${hm(t0)}</span><span>Sonne entlang der Route</span><span>${hm(t1)}</span></div>`}
 function fmtKm(m){return m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.round(m/10)*10+' m'}
 function planUI(){
+ if(WEEK)PLtoDay();
  const st=[];for(let m=480;m<=720;m+=15)st.push(m);
- sStartTop.innerHTML=st.map(m=>`<option value="${m}"${m===PL.start?' selected':''}>Sa 27.12. · los um ${hm(m)}</option>`).join('');
+ sStartTop.innerHTML=st.map(m=>`<option value="${m}"${m===PL.start?' selected':''}>Sa 27.12. · los um ${hm(m)}</option>`.replace('Sa 27.12.',dLabel(WEEK[CUR].date))).join('');
  sStartTop.onchange=e=>{PL.start=+e.target.value;up()};
  const up=()=>{plan();draw();planUI()};
  const opt=(a,s)=>a.map((x,i)=>`<option value="${i}"${i===s?' selected':''}>${esc(x)}</option>`).join('');
- const title=PL.preset==='mar'?'Marmolada-Tag':PL.preset?PRESETS[PL.preset].n:(PL.wps.length?'Eigene Tour':'Neue Tour');
+ const title=PL.preset==='mar'?'Marmolada-Tag':PL.preset?PRESETS[PL.preset].n:(PL.wps.length?'Eigene Tour':'Noch nicht geplant');
+ const days=WEEK.map((d,i)=>`<button class="day${i===CUR?' cur':''}" data-day="${i}" aria-pressed="${i===CUR}"><b>Tag ${i+1}</b><span>${dLabel(d.date)}</span><small>${esc(dayTitle(d)||'offen')}</small></button>`).join('');
  const ok=PL.res&&PL.res.segs.length;const S=ok?stats():null;const buf=ok?990-PL.res.end:0;
  const dur=ok?PL.res.end-PL.start:0;
  let tl='';if(ok){const items=[[ 'start',esc(PLACES[PL.from][0].replace(' (Plan de Gralba)','')),'Start',PL.start]];
@@ -168,14 +171,16 @@ function planUI(){
   items.push(['end','Zurück: '+esc(PLACES[PL.to][0].replace(' (Plan de Gralba)','')),buf>=0?`${Math.round(buf)} Min. vor Liftschluss`:'nach Liftschluss!',PL.res.end]);
   const col={start:'background:#0E1B2A',wp:'background:#FF6A13',hut:'background:#fff;border:3px solid #8A5A2B',end:`background:${buf>=60?'#1E7A4A':buf>=20?'#C78500':'#D7263D'}`};
   tl='<ol class="tl">'+items.map((x,n)=>`<li><span class="rail"><span class="dotv" style="${col[x[0]]}"></span>${n<items.length-1?'<span class="line"></span>':''}</span><span class="txt"><b>${x[1]}</b><span>${esc(x[2])}${x[4]!=null?` <button class="rm" data-rm="${x[4]}" aria-label="Entfernen">entfernen</button>`:''}</span></span><span class="tm">${hm(x[3])}</span></li>`).join('')+'</ol>'}
- pPlan.innerHTML=`<div class="eyebrow">Rundtour ab Hotel</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
+ pPlan.innerHTML=`<div class="days">${days}</div>${PL.msg&&ok?`<p class="note" style="color:#1E7A4A;margin:0 0 6px">${esc(PL.msg)}</p>`:''}<div class="eyebrow">Tag ${CUR+1} · ${dLabel(WEEK[CUR].date)} · ab Hotel</div><div class="ttl"><h1>${esc(title)}</h1>${ok?`<span>bis ${hm(PL.res.end)}</span>`:''}</div>
  ${ok?`<div class="stats"><div><b>${fmtKm(S.km)}</b><span>Abfahrten</span></div><div><b>${Math.floor(dur/60)}:${String(Math.round(dur%60)).padStart(2,'0')} h</b><span>unterwegs</span></div><div><b>${S.sun} %</b><span>Sonne</span></div><div><b>${S.lifts}</b><span>Lifte</span></div></div>`:`<p class="note">${esc(PL.msg||'Wähle eine Runde oder füge ein Highlight hinzu.')}</p>`}
  <div class="chips">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join('')}</div>
  ${tl}
  <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn primary" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
  <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>
- <details class="opts"><summary>Einstellungen</summary><div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label><label style="grid-column:1/-1">Pisten<select id="sLvl">${opt(['nur leichte','leicht + mittel','alle'],PL.lvl)}</select></label></div><label class="chk"><input type="checkbox" id="sSun"${PL.sun?' checked':''}>Sonnige Pisten bevorzugen</label><p class="note">Tipp: Piste, Lift oder Hütte auf der Karte antippen, um sie als Ziel zu wählen. Fahrzeiten ohne Pausen, Liftschluss vorerst 16:30.</p></details>`;
- sFrom.onchange=e=>{PL.from=+e.target.value;up()};sTo.onchange=e=>{PL.to=+e.target.value;up()};sLvl.onchange=e=>{PL.lvl=+e.target.value;up()};sSun.onchange=e=>{PL.sun=e.target.checked;up()};
+ <details class="opts"><summary>Einstellungen</summary><div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label><label>Datum Tag ${CUR+1}<select id="sDate">${Array.from({length:12},(_,o)=>`<option value="${o-1}"${o-1===WEEK[CUR].date?' selected':''}>${dLabel(o-1)}</option>`).join('')}</select></label><label>Pisten<select id="sLvl">${opt(['nur leichte','leicht + mittel','alle'],PL.lvl)}</select></label></div><label style="display:none"></label><label class="chk"><input type="checkbox" id="sSun"${PL.sun?' checked':''}>Sonnige Pisten bevorzugen</label><p class="note">Tipp: Piste, Lift oder Hütte auf der Karte antippen, um sie als Ziel zu wählen. Fahrzeiten ohne Pausen, Liftschluss vorerst 16:30.</p><button class="btn" id="bShare" style="width:100%;margin-top:6px">Wochenplan auf anderes Gerät übertragen</button><p class="note">Die Woche wird auf diesem Gerät gespeichert. Mit dem Link übernimmst du sie z. B. vom iPad aufs Handy.</p></details>`;
+ sFrom.onchange=e=>{PL.from=+e.target.value;up()};
+ sDate.onchange=e=>{WEEK[CUR].date=+e.target.value;saveWeek();planUI()};bShare.onclick=shareWeek;
+ for(const b of pPlan.querySelectorAll('[data-day]'))b.onclick=()=>{dayToPL(+b.dataset.day);saveWeek();plan();draw();planUI();document.querySelector('.sheet').scrollTop=0};sTo.onchange=e=>{PL.to=+e.target.value;up()};sLvl.onchange=e=>{PL.lvl=+e.target.value;up()};sSun.onchange=e=>{PL.sun=e.target.checked;up()};
  for(const b of pPlan.querySelectorAll('[data-pre]'))b.onclick=()=>{usePreset(b.dataset.pre);up()};
  for(const b of pPlan.querySelectorAll('[data-rm]'))b.onclick=()=>{PL.wps.splice(+b.dataset.rm,1);PL.preset=PL.wps.some(w=>w.via)?PL.preset:null;up()};
  bAdd.onclick=()=>{HLM='hl';hlv.classList.add('open');hlUI()};
@@ -201,6 +206,22 @@ ${HLM==='hl'?`<div class="fl">${AREAS.map(a=>`<button class="btn chip" data-f="$
  for(const b of hlv.querySelectorAll('[data-f]'))b.onclick=()=>{HLF=b.dataset.f;hlUI()};
  for(const b of hlv.querySelectorAll('[data-h]'))b.onclick=()=>{const i=+b.dataset.h,j=PL.wps.findIndex(w=>w.k==='p'&&w.i===i);if(j>=0)PL.wps.splice(j,1);else{PL.wps=PL.wps.filter(w=>!w.via);PL.preset=null;PL.wps.push({k:'p',i,n:HL[i].n})}plan();draw();hlUI()};
 }
+
+/* ---------- Wochenplan ---------- */
+const DAYS=6,D0=Date.UTC(2026,11,27),WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const dLabel=off=>{const d=new Date(D0+off*864e5);return WD[d.getUTCDay()]+' '+d.getUTCDate()+'.'+(d.getUTCMonth()+1)+'.'};
+let WEEK=null,CUR=0;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function defWeek(){return Array.from({length:DAYS},(_,i)=>({date:i,preset:['or','gr','mar'][i]||null,wps:null,start:570,lvl:2,sun:true,from:0,to:0}))}
+function loadWeek(){let w=null;const m=location.hash.match(/^#w=(.+)$/);if(m){try{w=JSON.parse(decodeURIComponent(escape(atob(m[1]))));PL.msg='Wochenplan übernommen.';history.replaceState(null,'',location.pathname)}catch(e){}}
+ WEEK=(w&&w.days)||store.get('skinavi.week')||defWeek();CUR=(w?0:store.get('skinavi.cur'))||0;if(w)saveWeek()}
+function saveWeek(){store.set('skinavi.week',WEEK);store.set('skinavi.cur',CUR)}
+function dayToPL(i){const d=WEEK[i];CUR=i;Object.assign(PL,{start:d.start,lvl:d.lvl,sun:d.sun,from:d.from,to:d.to});if(d.wps)PL.wps=JSON.parse(JSON.stringify(d.wps)),PL.preset=d.preset;else if(d.preset)usePreset(d.preset);else{PL.wps=[];PL.preset=null}}
+function PLtoDay(){const d=WEEK[CUR];Object.assign(d,{preset:PL.preset,wps:JSON.parse(JSON.stringify(PL.wps)),start:PL.start,lvl:PL.lvl,sun:PL.sun,from:PL.from,to:PL.to});if(PL.res&&PL.res.segs.length){const S=stats();d.sum={km:S.km,lifts:S.lifts,end:PL.res.end}}else d.sum=null;saveWeek()}
+function dayTitle(d){return d.preset==='mar'?'Marmolada-Tag':d.preset?PRESETS[d.preset].n.replace('Sellaronda ','Sellaronda '):(d.wps&&d.wps.length?'Eigene Tour':'')}
+function shareWeek(){const data=btoa(unescape(encodeURIComponent(JSON.stringify({days:WEEK}))));const url=location.origin+location.pathname+'#w='+data;
+ const done=()=>{PL.msg='Link kopiert – auf dem anderen Gerät öffnen, dann ist der Wochenplan dort.';planUI()};
+ if(navigator.share){navigator.share({title:'Skinavi Wochenplan',url}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(url).then(done,()=>{PL.msg=url;planUI()})}else{PL.msg=url;planUI()}}
 /* ---------- navigation ---------- */
 let RP=[],STEPS=[];
 const COLW={novice:'blau',easy:'blau',intermediate:'rot',advanced:'schwarz'};
