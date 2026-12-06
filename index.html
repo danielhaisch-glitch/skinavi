@@ -44,6 +44,7 @@ body.navmode #navNext{display:flex;position:fixed;left:0;right:0;top:var(--nt,19
 body.navmode #navBot{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;color:#0E1B2A;padding:12px 16px calc(14px + env(safe-area-inset-bottom));align-items:center;gap:10px;z-index:1000;box-shadow:0 -4px 16px rgba(14,27,42,.08)}
 .hd{width:12px;height:12px;border-radius:6px;flex:none}.hb{flex:1;display:flex;flex-direction:column;min-width:0}.hb span{font-size:13px;color:#4E5D6C}.btn.dark{background:#0E1B2A;color:#fff;border:0}
 body.navmode #map{top:var(--mt,252px);bottom:84px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .leaflet-popup-content button{margin-top:6px;font:600 14px inherit;min-height:36px;padding:0 12px;border:0;border-radius:18px;background:var(--acc);color:#fff}
 </style>
 </head>
@@ -66,7 +67,9 @@ const dm=(a,b)=>Math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY);
 const PLACES=[['Hotel Fil Da Mont (Plan de Gralba)',11.7726,46.5336],['Wolkenstein',11.76798,46.55565],['St. Christina',11.7368,46.5656],['Colfosco',11.85325,46.55021],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Canazei',11.77479,46.47436],['Malga Ciapela',11.9108,46.4277]];
 const DIFF={novice:'leicht',easy:'leicht',intermediate:'mittel',advanced:'schwer',connection:'Verbindung'};
 let HL=[],D,GR,SU,HU,LH,OUT,map,base,routeLayer,me;
-const PL={from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:''};
+const PRESETS={or:{n:'Sellaronda orange',w:[['Wolkenstein',11.76798,46.55565],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Sellajoch',11.75779,46.50159]]},gr:{n:'Sellaronda grün',w:[['Sellajoch',11.75779,46.50159],['Arabba',11.87349,46.49539],['Corvara',11.87151,46.54874],['Wolkenstein',11.76798,46.55565]]}};
+const PL={from:0,to:0,start:570,lvl:2,sun:true,wps:[],res:null,msg:'',preset:'or'};
+function usePreset(k){PL.preset=k;PL.wps=k==='mar'?[]:PRESETS[k].w.map(x=>({k:'x',c:[x[1],x[2]],n:'über '+x[0],via:1}));if(k==='mar'){const i=D.lifts.findIndex(l=>/Punta Rocca/.test(l[1]));if(i>=0)PL.wps.push({k:'l',i,n:'Marmolada (Punta Rocca)'})}}
 const NAV={on:false,demo:null,pos:null,idx:0,off:0,said:{},home:null,lastHome:0};
 
 Promise.all(['graph','data','sun','huts','lift_hours','highlights'].map(n=>fetch('data/'+n+'.json').then(r=>r.json()))).then(([g,d,s,h,lh,hl])=>{GR=g;D=d;SU=s;HU=h;LH=lh;HL=hl;init()});
@@ -79,11 +82,11 @@ function init(){
  base=L.layerGroup().addTo(map);routeLayer=L.layerGroup().addTo(map);
  for(const [i,r] of D.runs.entries()){if(r[1]==='freeride')continue;L.polyline(r[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(short(r[2])||'Piste')}</b> ${r[3]?'Nr. '+esc(r[3]):''}<br>${esc(DIFF[r[1]]||'')}<br><button data-k="r" data-i="${i}">Als Ziel</button>`).addTo(base)}
  for(const [i,l] of D.lifts.entries())L.polyline(l[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(l[1]||'Lift')}</b><br>Letzte Fahrt ${esc(LH[i]||'?')}<br><button data-k="l" data-i="${i}">Als Ziel</button>`).addTo(base);
- for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:5,color:'#7a4a1e',fillColor:'#c98a4b',fillOpacity:1,weight:1}).bindPopup(`<b>${esc(h.n)}</b><br>${esc(h.ele)} m<br><button data-k="h" data-i="${i}">Als Ziel</button>`).addTo(base);
+ for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:3.5,color:'#7a4a1e',fillColor:'#c98a4b',fillOpacity:1,weight:1}).bindPopup(`<b>${esc(h.n)}</b><br>${esc(h.ele)} m<br><button data-k="h" data-i="${i}">Als Ziel</button>`).addTo(base);
  document.addEventListener('click',ev=>{const b=ev.target.closest('.leaflet-popup-content button');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;
   PL.wps.push({k,i,n:k==='h'?HU[i].n:k==='l'?(D.lifts[i][1]||'Lift'):(short(D.runs[i][2])||'Piste')});map.closePopup();plan();draw();planUI()});
  tPlan.onclick=()=>tab('plan');tNav.onclick=()=>tab('nav');
- plan();draw();planUI();
+ usePreset('or');plan();draw();planUI();
 }
 function tab(t){tPlan.setAttribute('aria-pressed',t==='plan');tNav.setAttribute('aria-pressed',t==='nav');pPlan.hidden=t!=='plan';pNav.hidden=t!=='nav';if(t==='nav')navUI()}
 
@@ -104,7 +107,7 @@ function routeLeg(s,t,t0,useSun=true){const n=GR.xy.length,C=new Float64Array(n)
  if(!isFinite(C[t]))return null;const path=[];let v=t;while(v!==s){const i=PE[v];path.push(i);v=e[i]}path.reverse();return {path,t:T[t]}}
 function plan(fromNode,t0,wps){
  const pts=[fromNode??nearest(PLACES[PL.from][1],PLACES[PL.from][2])],mark=[];wps=wps??PL.wps;
- for(const w of wps){if(w.k==='p'){pts.push(HL[w.i].s);pts.push(HL[w.i].t);mark.push(pts.length-1);continue}if(w.k==='h')pts.push(nearest(HU[w.i].c[0],HU[w.i].c[1]));else{const [a,b]=featNodes(w.k==='r'?w.i:GR.nr+w.i);if(a!=null){pts.push(a);if(w.k==='r')pts.push(b)}}mark.push(pts.length-1)}
+ for(const w of wps){if(w.k==='x'){pts.push(nearest(w.c[0],w.c[1]));mark.push(pts.length-1);continue}if(w.k==='p'){pts.push(HL[w.i].s);pts.push(HL[w.i].t);mark.push(pts.length-1);continue}if(w.k==='h')pts.push(nearest(HU[w.i].c[0],HU[w.i].c[1]));else{const [a,b]=featNodes(w.k==='r'?w.i:GR.nr+w.i);if(a!=null){pts.push(a);if(w.k==='r')pts.push(b)}}mark.push(pts.length-1)}
  pts.push(nearest(PLACES[PL.to][1],PLACES[PL.to][2]));
  let t=t0??PL.start,segs=[],at={},atSeg={};for(let j=0;j<pts.length-1;j++){if(pts[j]===pts[j+1]){at[j+1]=t;atSeg[j+1]=segs.length;continue}
   const r=routeLeg(pts[j],pts[j+1],t);if(!r){PL.res=null;PL.msg='Keine Route gefunden – Ziel mit dieser Pistenwahl oder zu dieser Uhrzeit (Liftschluss) nicht erreichbar.';return false}
@@ -116,7 +119,7 @@ function draw(){routeLayer.clearLayers();if(!PL.res)return;const e=GR.e;
  for(const [i,t] of PL.res.segs){const a=GR.xy[e[i]],b=GR.xy[e[i+1]],k=e[i+2];
   const c=k===1?'#111':k===2?'#777':(sunAt(e[i+3],t)>.5?'#ffb000':'#3d5a80');
   L.polyline([[a[1],a[0]],[b[1],b[0]]],{color:c,weight:k===1?4:7,opacity:.95,dashArray:k===1?'2 8':null}).addTo(routeLayer)}}
-function summary(){if(!PL.res)return '';const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;
+function summary(){if(!PL.res)return '';if(!PL.res.segs.length)return '<p class="note">Noch keine Route: wähle oben eine Runde oder füge ein Highlight hinzu.</p>';const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;
  for(const [i,t] of PL.res.segs){const k=e[i+2],fi=e[i+3];if(k===0){km+=e[i+4];if(sunAt(fi,t)>.5)sunm+=e[i+4]}if(k===1&&fi!==last)lifts++;if(k!==2)last=fi}
  return `<div class="figs"><div><b>${(km/1000).toFixed(1).replace('.',',')} km</b><span>Abfahrten</span></div><div><b>${lifts}</b><span>Lifte</span></div><div><b>${km?Math.round(100*sunm/km):0} %</b><span>Sonne</span></div><div><b>${hm(PL.res.end)}</b><span>zurück in ${esc(PLACES[PL.to][0])}</span></div></div>`}
 function planUI(){
@@ -124,16 +127,16 @@ function planUI(){
  const st=[];for(let m=480;m<=720;m+=15)st.push(m);
  const COLHL={easy:'blau',intermediate:'rot',advanced:'schwarz'};
  const hlHtml=`<details class="hl"${PL.hlOpen?' open':''}><summary>Top 20 Highlights hinzufügen</summary><ul class="hll">${HL.map((h,i)=>{const on=PL.wps.some(w=>w.k==='p'&&w.i===i);return `<li><button class="hlb" data-h="${i}"${on?' disabled':''}><b>${on?'✓ ':'+ '}${esc(h.n)}</b> <span class="dot d-${h.d}"></span> ${esc(COLHL[h.d])}${h.ref?' · Nr. '+esc(h.ref):''} · ${esc(h.a)}<br><small>${esc(h.b)}</small></button></li>`}).join('')}</ul></details>`;
- pPlan.innerHTML=`<div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label>
+ pPlan.innerHTML=`<div class="row">${[["or","Orange Runde"],["gr","Grüne Runde"],["mar","Marmolada-Tag"]].map(([k,l])=>`<button class="btn chip" data-pre="${k}" aria-pressed="${PL.preset===k}">${l}</button>`).join("")}</div>${summary()}<div class="row"><button class="btn primary" id="bGo" style="flex:1">Navigation starten</button><button class="btn" id="bClr">Ziele leeren</button></div><div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label>
  <label>Losfahren<select id="sStart">${st.map(m=>`<option value="${m}"${m===PL.start?' selected':''}>${hm(m)} Uhr</option>`).join('')}</select></label><label>Pisten<select id="sLvl">${opt(['nur leichte','leicht + mittel','alle'],PL.lvl)}</select></label></div>
  <label class="chk"><input type="checkbox" id="sSun"${PL.sun?' checked':''}>Sonnige Pisten bevorzugen</label>
- <div class="wps"><b>Ziele unterwegs</b>${PL.wps.length?'<ol>'+PL.wps.map((w,j)=>`<li>${esc(w.n)}${PL.res&&PL.res.wpT[j]!=null?' – an '+hm(PL.res.wpT[j]):''} <button class="btn" data-rm="${j}">✕</button></li>`).join('')+'</ol>':'<p class="note">Piste, Lift oder Hütte auf der Karte antippen → „Als Ziel“.</p>'}</div>
- <div class="row"><button class="btn" id="bMarm">+ Marmolada</button><button class="btn" id="bClr">Ziele leeren</button><button class="btn primary" id="bGo">Navigation starten</button></div>${hlHtml}
- ${PL.msg?`<p>${esc(PL.msg)}</p>`:''}${summary()}<p class="note">Fahrzeiten ohne Pausen, 4 Min. Wartezeit pro Lift. Sonne: Berechnung für Ende Dezember ohne Wolken.</p>`;
+ <div class="wps"><b>Ziele unterwegs</b>${PL.wps.filter(w=>!w.via).length?'<ol>'+PL.wps.map((w,j)=>w.via?'':`<li>${esc(w.n)}${PL.res&&PL.res.wpT[j]!=null?' – an '+hm(PL.res.wpT[j]):''} <button class="btn" data-rm="${j}">✕</button></li>`).join('')+'</ol>':'<p class="note">Piste, Lift oder Hütte auf der Karte antippen → „Als Ziel“.</p>'}</div>
+ ${hlHtml}
+ ${PL.msg?`<p>${esc(PL.msg)}</p>`:''}<p class="note">Fahrzeiten ohne Pausen, 4 Min. Wartezeit pro Lift. Sonne: Berechnung für Ende Dezember ohne Wolken.</p>`;
  const up=()=>{plan();draw();planUI()};
  sFrom.onchange=e=>{PL.from=+e.target.value;up()};sTo.onchange=e=>{PL.to=+e.target.value;up()};sStart.onchange=e=>{PL.start=+e.target.value;up()};sLvl.onchange=e=>{PL.lvl=+e.target.value;up()};sSun.onchange=e=>{PL.sun=e.target.checked;up()};
- bMarm.onclick=()=>{const i=D.lifts.findIndex(l=>/Punta Rocca/.test(l[1]));if(i>=0)PL.wps.push({k:'l',i,n:'Marmolada (Punta Rocca)'});up()};
- bClr.onclick=()=>{PL.wps=[];up()};
+ for(const b of pPlan.querySelectorAll('[data-pre]'))b.onclick=()=>{usePreset(b.dataset.pre);up()};
+ bClr.onclick=()=>{PL.wps=[];PL.preset=null;up()};
  for(const b of document.querySelectorAll('.hlb'))b.onclick=()=>{const i=+b.dataset.h;PL.wps.push({k:'p',i,n:HL[i].n});PL.hlOpen=true;up()};
  const hd=document.querySelector('details.hl');if(hd)hd.ontoggle=()=>{PL.hlOpen=hd.open};
  for(const b of pPlan.querySelectorAll('[data-rm]'))b.onclick=()=>{PL.wps.splice(+b.dataset.rm,1);up()};
