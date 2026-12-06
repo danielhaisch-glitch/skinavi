@@ -45,6 +45,7 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 #hlv.open{display:flex}
 .days{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 12px;padding:0 20px 2px}.day{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:84px;padding:8px 12px;border-radius:14px;border:1.5px solid #D2DAE0;background:#fff;color:var(--ink);font:13px Inter,sans-serif;cursor:pointer;text-align:left}.day b{font-size:13px}.day span{font-size:12px;color:var(--mut)}.day small{font-size:11px;color:#E2550C;font-weight:600;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.day.cur{background:var(--ink);border-color:var(--ink);color:#fff}.day.cur span{color:#C9D3DC}.day.cur small{color:#FFB400}
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
+.arw{background:none;border:0}.arw svg{filter:drop-shadow(0 1px 2px rgba(14,27,42,.35))}
 .hll[hidden]{display:none}
 .basetiles{filter:grayscale(1) brightness(1.08) contrast(.85);opacity:.55}
 .tip{background:#fff;border:0;border-radius:8px;box-shadow:0 2px 6px rgba(14,27,42,.2);font:600 12px Inter,sans-serif;color:#0E1B2A;padding:3px 8px}.tip:before{display:none}
@@ -145,6 +146,8 @@ function draw(){routeLayer.clearLayers();if(!PL.res)return;const e=GR.e;
  for(const [i,t] of PL.res.segs){const a=GR.xy[e[i]],b=GR.xy[e[i+1]],k=e[i+2];
   const c=k===1?'#0E1B2A':k===2?'#8a97a5':k===3?'#8A5A2B':'#FF6A13';
   L.polyline([[a[1],a[0]],[b[1],b[0]]],{color:c,weight:k===1?3:7,opacity:1,dashArray:k===1?'1 7':k===3?'6 8':null,lineCap:'round',interactive:false}).addTo(routeLayer)}
+ {let acc=700;for(const [i] of PL.res.segs){const A=GR.xy[e[i]],B=GR.xy[e[i+1]],k=e[i+2];const sl=dm(A,B);if(k===2||!sl){continue}acc+=sl;if(acc>=1500){acc=0;const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];const ang=Math.atan2((B[0]-A[0])*KX,(B[1]-A[1])*KY)*180/Math.PI;
+  L.marker([m[1],m[0]],{interactive:false,icon:L.divIcon({className:'arw',iconSize:[15,15],iconAnchor:[7.5,7.5],html:`<svg width="15" height="15" viewBox="0 0 18 18" style="transform:rotate(${ang.toFixed(0)}deg)" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#fff"/><path d="M9 3.5l4.2 7H4.8z" fill="${k===1?'#0E1B2A':'#E2550C'}"/></svg>`})}).addTo(routeLayer)}}}
  for(const w of PL.wps){if(w.k==='h'){const h=HU[w.i];L.circleMarker([h.c[1],h.c[0]],{radius:8,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:3}).bindTooltip(h.n,{permanent:true,direction:'top',offset:[0,-8],className:'tip'}).addTo(routeLayer)}}
  {const h=PLACES[PL.from];L.circleMarker([h[2],h[1]],{radius:9,color:'#fff',fillColor:'#0E1B2A',fillOpacity:1,weight:3}).addTo(routeLayer)}}
 function summary(){if(!PL.res)return '';if(!PL.res.segs.length)return '<p class="note">Noch keine Route: wähle oben eine Runde oder füge ein Highlight hinzu.</p>';const e=GR.e;let km=0,sunm=0,lifts=0,last=-2;
