@@ -100,7 +100,7 @@ body.navmode #map{top:var(--mt,252px);bottom:84px}
 <script>
 {
 const REGIONS={
- arlberg:{id:'arlberg',name:'Arlberg',sub:'Lech · Zürs · Warth · St. Anton',dates:'27.–30.12.',days:4,d0:Date.UTC(2026,11,27),lat:47.18,center:[47.19,10.17],path:'data/arlberg/',key:'skinavi.arlberg.',
+ arlberg:{id:'arlberg',name:'Arlberg',sub:'Lech · Zürs · Warth · St. Anton',dates:'28.–30.12.',days:3,d0:Date.UTC(2026,11,28),lat:47.18,center:[47.19,10.17],path:'data/arlberg/',key:'skinavi.arlberg.',
   places:[['Hotel Salome (Oberlech)',10.1366,47.2165],['Lech',10.1424,47.208],['Oberlech',10.1361,47.2171],['Zürs',10.1645,47.17],['Zug',10.1114,47.199],['Warth',10.1823,47.258],['Schröcken',10.13,47.2653],['Stuben',10.16,47.1377],['St. Christoph',10.2142,47.1278],['St. Anton',10.263,47.1281]],
   areas:['Alle','Lech','Zürs','Warth','St. Anton','Stuben','Schwarz']},
  sella:{id:'sella',name:'Sella Ronda',sub:'Gröden · Alta Badia · Arabba · Fassatal',dates:'2.–7.1.',days:6,d0:Date.UTC(2027,0,2),lat:46.53,center:[46.52,11.8],path:'data/',key:'skinavi.',
@@ -363,7 +363,9 @@ let WEEK=null,CUR=0;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function defWeek(){return Array.from({length:DAYS},(_,i)=>({date:i,preset:null,wps:null,start:570,lvl:2,sun:true,from:0,to:0}))}
 function loadWeek(){let w=null;const m=location.hash.match(/^#w=(.+)$/);if(m){try{w=JSON.parse(decodeURIComponent(escape(atob(m[1]))));if(w.r&&w.r!==RG.id){try{localStorage.setItem('skinavi.region',w.r)}catch(e){}location.href=location.pathname+'?r='+w.r+'#w='+m[1];return}PL.msg='Wochenplan übernommen.';history.replaceState(null,'',location.pathname)}catch(e){}}
- WEEK=(w&&w.days)||store.get(RG.key+'week')||defWeek();CUR=(w?0:store.get(RG.key+'cur'))||0;if(w){saveWeek();store.set(RG.key+'wv',2)}else migrateWeek()}
+ WEEK=(w&&w.days)||store.get(RG.key+'week')||defWeek();CUR=(w?0:store.get(RG.key+'cur'))||0;if(w){saveWeek();store.set(RG.key+'wv',2)}else migrateWeek();
+ if(RG.id==='arlberg'&&!w&&!store.get(RG.key+'d28')&&WEEK.length===4){WEEK=WEEK.slice(1).map(d=>({...d,date:Math.max(0,d.date-1)}));CUR=Math.max(0,CUR-1);store.set(RG.key+'d28',1);saveWeek()}
+ if(WEEK.length>DAYS)WEEK=WEEK.slice(0,DAYS);while(WEEK.length<DAYS)WEEK.push(defWeek()[WEEK.length]);if(CUR>=DAYS)CUR=0}
 const DRAFTS={};
 function migrateWeek(){if(store.get(RG.key+'wv')===2)return;const old=['or','gr','mar','sei'];WEEK.forEach((d,i)=>{if(d.preset&&d.preset===old[i]){d.preset=null;d.wps=null;d.sum=null}});store.set(RG.key+'wv',2);saveWeek()}
 const norm=w=>JSON.stringify((w||[]).map(x=>[x.k,x.i??null,x.c??null]));
