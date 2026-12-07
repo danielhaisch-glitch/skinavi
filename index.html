@@ -47,6 +47,8 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
 .arw{background:none;border:0}.arw svg{filter:drop-shadow(0 1px 2px rgba(14,27,42,.35))}
 .hll[hidden]{display:none}
+#pickBar{position:fixed;left:12px;right:12px;top:calc(80px + env(safe-area-inset-top));z-index:1200;background:#0E1B2A;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px Inter,sans-serif;display:flex;align-items:center;gap:10px}#pickBar[hidden]{display:none}#pickBar button{margin-left:auto;border:0;background:#fff;color:#0E1B2A;border-radius:10px;min-height:36px;padding:0 12px;font:600 13px Inter,sans-serif}
+body.picking .sheet{transform:translateY(70%)}body.picking #map{cursor:crosshair}
 .trip{display:flex;gap:6px;background:#E6EBEF;border-radius:12px;padding:3px;margin:0 0 10px}.trip button{flex:1;border:0;background:none;border-radius:9px;min-height:44px;font:inherit;color:#4E5D6C;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.trip b{font-size:14px}.trip span{font-size:11px}.trip button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(14,27,42,.15)}
 .combo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:1.5px dashed #C9D3DC;background:#fff;border-radius:14px;padding:10px 14px;font:inherit;color:var(--ink);cursor:pointer;min-height:48px}.combo b{font-size:14px}.combo span{font-size:12px;color:var(--mut)}.combo.on{border:2px solid var(--acc);background:#FFF6F0}
 .tc.dim{opacity:.55}.tc .kombi{font-size:12px;font-weight:600;color:#1E7A4A}.tc .kombi.no{color:#8A3200}
@@ -92,6 +94,7 @@ body.navmode #map{top:var(--mt,252px);bottom:84px}
 <div id="navTop"></div><div id="navNext"></div><div id="map"></div><div id="navBot"></div>
 <div class="pill"><select id="sStartTop" aria-label="Losfahren um"></select></div>
 <div class="sheet"><div class="handle"></div><div id="pPlan"></div><div id="pNav" hidden></div></div>
+<div id="pickBar" hidden role="status">Tippe auf der Karte genau auf dein Hotel <button id="pickX">Abbrechen</button></div>
 <div id="hlv" role="dialog" aria-label="Highlights"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -112,7 +115,7 @@ const hm=m=>{m=Math.round(m);return String(Math.floor(m/60)).padStart(2,'0')+':'
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
 const KX=111320*Math.cos(RG.lat*Math.PI/180),KY=110540;
 const dm=(a,b)=>Math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY);
-const PLACES=RG.places;
+const PLACES=RG.places.map(p=>p.slice());try{const hp=JSON.parse(localStorage.getItem(RG.key+'hotel'));if(hp&&hp.length===2){PLACES[0][1]=hp[0];PLACES[0][2]=hp[1]}}catch(e){}
 const DIFF={novice:'leicht',easy:'leicht',intermediate:'mittel',advanced:'schwer',connection:'Verbindung'};
 let HL=[],D,GR,SU,HU,LH,OUT,map,base,routeLayer,hutLayer,me;
 const PRESETS={or:{n:'Sellaronda orange',w:[['Wolkenstein',11.76798,46.55565],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Sellajoch',11.75779,46.50159]]},gr:{n:'Sellaronda grün',w:[['Sellajoch',11.75779,46.50159],['Arabba',11.87349,46.49539],['Corvara',11.87151,46.54874],['Wolkenstein',11.76798,46.55565]]}};
@@ -222,12 +225,14 @@ function init(){
  const PC={novice:'#1F6FD1',easy:'#1F6FD1',intermediate:'#D7263D',advanced:'#111'};
  for(const r of D.runs){if(r[1]==='freeride'||r[1]==='connection')continue;L.polyline(r[0].map(p=>[p[1],p[0]]),{color:PC[r[1]]||'#8a97a5',weight:2,opacity:.35,interactive:false}).addTo(net)}
  for(const l of D.lifts)L.polyline(l[0].map(p=>[p[1],p[0]]),{color:'#5B7590',weight:1.2,opacity:.45,dashArray:'2 4',interactive:false}).addTo(net);
+ map.on('click',ev=>{if(!PICK)return;PICK=false;map.addLayer(base);document.body.classList.remove('picking');pickBar.hidden=true;const c=[+ev.latlng.lng.toFixed(5),+ev.latlng.lat.toFixed(5)];PLACES[0][1]=c[0];PLACES[0][2]=c[1];try{localStorage.setItem(RG.key+'hotel',JSON.stringify(c))}catch(e){}for(const k in RC)delete RC[k];plan();draw();PL.info='Hotel-Standort gespeichert. Routen starten und enden jetzt dort.';planUI()});
  const hz=()=>{if(map.getZoom()>=14)map.addLayer(hutLayer);else map.removeLayer(hutLayer)};map.on('zoomend',hz);
  for(const [i,r] of D.runs.entries()){if(r[1]==='freeride')continue;L.polyline(r[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(short(r[2])||'Piste')}</b> ${r[3]?'Nr. '+esc(r[3]):''}<br>${esc(DIFF[r[1]]||'')}<br><button data-k="r" data-i="${i}">${addLbl()}</button>`).addTo(base)}
  for(const [i,l] of D.lifts.entries())L.polyline(l[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(l[1]||'Lift')}</b><br>Letzte Fahrt ${esc(LH[i]||'?')}<br><button data-k="l" data-i="${i}">${addLbl()}</button>`).addTo(base);
  for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:5,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:2}).bindPopup(()=>`<b>${esc(h.n)}</b> · ${esc(h.ele)} m<div class="pp">${hutTags(h,750)}</div><button data-k="h" data-i="${i}">${addLbl()}</button>`,{maxWidth:260}).addTo(hutLayer);
  document.addEventListener('click',ev=>{const b=ev.target.closest('.leaflet-popup-content button');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;
   const w={k,i,n:k==='h'?HU[i].n:k==='l'?(D.lifts[i][1]||'Lift'):(short(D.runs[i][2])||'Piste')};if(k==='r'){w.g=runGroup(i);if(D.runs[i][3])w.n+=' ('+D.runs[i][3]+')'}map.closePopup();addTarget(w);draw();planUI()});
+ pickX.onclick=()=>{PICK=false;map.addLayer(base);document.body.classList.remove('picking');pickBar.hidden=true};
  loadWeek();dayToPL(CUR);plan();draw();planUI();
 }
 function tab(t){}
@@ -251,7 +256,7 @@ function sunAt(fi,t){const st=SU.runs[fi];if(!st)return .5;const i=Math.min(32,M
 const closeAt=li=>{const s=LH[li]||'16:30';return +s.slice(0,2)*60+ +s.slice(3)};
 function hpush(h,x){h.push(x);let i=h.length-1;while(i>0){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}}
 function hpop(h){const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return top}
-let SKR=null;
+let SKR=null,PICK=false;
 function routeLeg(s,t,t0,useSun=true){if(!SKR)SKR=D.runs.map(r=>/skiroute/i.test(r[2]||''));const n=GR.xy.length,C=new Float64Array(n).fill(Infinity),T=new Float64Array(n),PE=new Int32Array(n).fill(-1),e=GR.e;C[s]=0;T[s]=t0;const h=[[0,s]];
  while(h.length){const [c,u]=hpop(h);if(c>C[u])continue;if(u===t)break;
   for(const i of OUT[u]){const k=e[i+2],fi=e[i+3];if(k===0&&!okRun(fi))continue;
@@ -314,9 +319,9 @@ function planUI(){
  ${tl}
   <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn ${dirty?'dark':'primary'}" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
  <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>${saved&&!dirty?`<button class="demo" id="bClear">Runde von Tag ${CUR+1} entfernen</button>`:''}
- <details class="opts"><summary>Einstellungen</summary><div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label><label>Datum Tag ${CUR+1}<select id="sDate">${Array.from({length:12},(_,o)=>`<option value="${o-1}"${o-1===WEEK[CUR].date?' selected':''}>${dLabel(o-1)}</option>`).join('')}</select></label><label>Pisten<select id="sLvl">${opt(['nur leichte','leicht + mittel','alle'],PL.lvl)}</select></label></div><label style="display:none"></label><label class="chk"><input type="checkbox" id="sSun"${PL.sun?' checked':''}>Sonnige Pisten bevorzugen</label><p class="note">Tipp: Piste, Lift oder Hütte auf der Karte antippen, um sie als Ziel zu wählen. Fahrzeiten ohne Pausen, Liftschluss vorerst 16:30.</p><button class="btn" id="bShare" style="width:100%;margin-top:6px">Wochenplan auf anderes Gerät übertragen</button><p class="note">Die Woche wird auf diesem Gerät gespeichert. Mit dem Link übernimmst du sie z. B. vom iPad aufs Handy.</p></details>`;
+ <details class="opts"><summary>Einstellungen</summary><div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label><label>Datum Tag ${CUR+1}<select id="sDate">${Array.from({length:12},(_,o)=>`<option value="${o-1}"${o-1===WEEK[CUR].date?' selected':''}>${dLabel(o-1)}</option>`).join('')}</select></label><label>Pisten<select id="sLvl">${opt(['nur leichte','leicht + mittel','alle'],PL.lvl)}</select></label></div><label style="display:none"></label><label class="chk"><input type="checkbox" id="sSun"${PL.sun?' checked':''}>Sonnige Pisten bevorzugen</label><p class="note">Tipp: Piste, Lift oder Hütte auf der Karte antippen, um sie als Ziel zu wählen. Fahrzeiten ohne Pausen, Liftschluss vorerst 16:30.</p><button class="btn" id="bHotel" style="width:100%;margin:6px 0">Hotel-Standort auf der Karte setzen</button><button class="btn" id="bShare" style="width:100%;margin-top:6px">Wochenplan auf anderes Gerät übertragen</button><p class="note">Die Woche wird auf diesem Gerät gespeichert. Mit dem Link übernimmst du sie z. B. vom iPad aufs Handy.</p></details>`;
  sFrom.onchange=e=>{PL.from=+e.target.value;up()};
- sDate.onchange=e=>{WEEK[CUR].date=+e.target.value;saveWeek();planUI()};bShare.onclick=shareWeek;
+ sDate.onchange=e=>{WEEK[CUR].date=+e.target.value;saveWeek();planUI()};bShare.onclick=shareWeek;bHotel.onclick=()=>{PICK=true;map.removeLayer(base);map.removeLayer(hutLayer);document.body.classList.add('picking');pickBar.hidden=false;map.setView([PLACES[0][2],PLACES[0][1]],17)};
  for(const b of pPlan.querySelectorAll('[data-day]'))b.onclick=()=>{dayToPL(+b.dataset.day);saveWeek();plan();draw();planUI();document.querySelector('.sheet').scrollTop=0};sTo.onchange=e=>{PL.to=+e.target.value;up()};sLvl.onchange=e=>{PL.lvl=+e.target.value;up()};sSun.onchange=e=>{PL.sun=e.target.checked;up()};
  PL.info='';for(const b of pPlan.querySelectorAll('[data-reg]'))b.onclick=()=>{if(b.dataset.reg!==RG.id)switchRegion(b.dataset.reg)};bTours.onclick=openTours;if(window.bSave)bSave.onclick=()=>{saveDay();planUI()};if(window.bDiscard)bDiscard.onclick=()=>{delete DRAFTS[CUR];const c=CUR;CUR=-1;dayToPL(c);up()};if(window.bClear)bClear.onclick=()=>{clearDay();up()};if(window.bWarn)bWarn.onclick=()=>{PL.warn='';planUI()};
  for(const b of pPlan.querySelectorAll('[data-rm]'))b.onclick=()=>{PL.wps.splice(+b.dataset.rm,1);PL.preset=PL.wps.some(w=>w.via)?PL.preset:null;up()};
