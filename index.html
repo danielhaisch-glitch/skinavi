@@ -101,7 +101,7 @@ body.navmode #map{top:var(--mt,252px);bottom:84px}
 {
 const REGIONS={
  arlberg:{id:'arlberg',name:'Arlberg',sub:'Lech · Zürs · Warth · St. Anton',dates:'28.–30.12.',days:3,d0:Date.UTC(2026,11,28),lat:47.18,center:[47.19,10.17],path:'data/arlberg/',key:'skinavi.arlberg.',
-  places:[['Hotel Salome (Oberlech)',10.1366,47.2165],['Lech',10.1424,47.208],['Oberlech',10.1361,47.2171],['Zürs',10.1645,47.17],['Zug',10.1114,47.199],['Warth',10.1823,47.258],['Schröcken',10.13,47.2653],['Stuben',10.16,47.1377],['St. Christoph',10.2142,47.1278],['St. Anton',10.263,47.1281]],
+  places:[['Hotel Salome (Oberlech)',10.13889,47.2204],['Lech',10.1424,47.208],['Oberlech',10.1361,47.2171],['Zürs',10.1645,47.17],['Zug',10.1114,47.199],['Warth',10.1823,47.258],['Schröcken',10.13,47.2653],['Stuben',10.16,47.1377],['St. Christoph',10.2142,47.1278],['St. Anton',10.263,47.1281]],
   areas:['Alle','Lech','Zürs','Warth','St. Anton','Stuben','Schwarz']},
  sella:{id:'sella',name:'Sella Ronda',sub:'Gröden · Alta Badia · Arabba · Fassatal',dates:'2.–7.1.',days:6,d0:Date.UTC(2027,0,2),lat:46.53,center:[46.52,11.8],path:'data/',key:'skinavi.',
   places:[['Hotel Fil Da Mont (Plan de Gralba)',11.7726,46.5336],['Wolkenstein',11.76798,46.55565],['St. Christina',11.7368,46.5656],['Colfosco',11.85325,46.55021],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Canazei',11.77479,46.47436],['Malga Ciapela',11.9108,46.4277]],
@@ -115,7 +115,7 @@ const hm=m=>{m=Math.round(m);return String(Math.floor(m/60)).padStart(2,'0')+':'
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60};
 const KX=111320*Math.cos(RG.lat*Math.PI/180),KY=110540;
 const dm=(a,b)=>Math.hypot((a[0]-b[0])*KX,(a[1]-b[1])*KY);
-const PLACES=RG.places.map(p=>p.slice());try{const hp=JSON.parse(localStorage.getItem(RG.key+'hotel'));if(hp&&hp.length===2){PLACES[0][1]=hp[0];PLACES[0][2]=hp[1]}}catch(e){}
+const PLACES=RG.places.map(p=>p.slice());try{if(RG.id==='arlberg'&&!localStorage.getItem(RG.key+'hotelfix')){localStorage.removeItem(RG.key+'hotel');localStorage.setItem(RG.key+'hotelfix','1')}const hp=JSON.parse(localStorage.getItem(RG.key+'hotel'));if(hp&&hp.length===2){PLACES[0][1]=hp[0];PLACES[0][2]=hp[1]}}catch(e){}
 const DIFF={novice:'leicht',easy:'leicht',intermediate:'mittel',advanced:'schwer',connection:'Verbindung'};
 let HL=[],D,GR,SU,HU,LH,OUT,map,base,routeLayer,hutLayer,me;
 const PRESETS={or:{n:'Sellaronda orange',w:[['Wolkenstein',11.76798,46.55565],['Corvara',11.87151,46.54874],['Arabba',11.87349,46.49539],['Sellajoch',11.75779,46.50159]]},gr:{n:'Sellaronda grün',w:[['Sellajoch',11.75779,46.50159],['Arabba',11.87349,46.49539],['Corvara',11.87151,46.54874],['Wolkenstein',11.76798,46.55565]]}};
