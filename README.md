@@ -6,3 +6,8 @@ Web-App zum Planen und Navigieren von Skitouren in der Sella Ronda: Sonne, Hütt
 - `data/` – Pisten- und Liftnetz, Sonnenberechnung (Stand 28.12., gilt für Anfang Januar ähnlich), Hütten, Liftzeiten
 
 Daten © OpenStreetMap-Mitwirkende (ODbL), aufbereitet von OpenSkiMap; Höhendaten Copernicus DEM (ESA).
+
+## Reisen
+- **Arlberg** (27.–30.12.2026, Hotel Salome Oberlech): Daten in `data/arlberg/` (OpenSkiMap, Copernicus-DEM, Liftzeiten laut Ski Arlberg). Hütten folgen.
+- **Sella Ronda** (2.–7.1.2027, Hotel Fil Da Mont): Daten in `data/`.
+Umschalten oben in der Planung oder per `?r=arlberg` / `?r=sella`.
