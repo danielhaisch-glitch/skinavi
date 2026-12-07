@@ -47,6 +47,7 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
 .arw{background:none;border:0}.arw svg{filter:drop-shadow(0 1px 2px rgba(14,27,42,.35))}
 .hll[hidden]{display:none}
+.hint{margin-top:12px;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35;color:#fff}
 .ext{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:10px 12px;border-radius:14px;background:#F6F8FA}.ext>span{flex:1;display:flex;flex-direction:column}.ext b{font-size:14px}.ext small{font-size:12px;color:var(--mut)}.ext button{border:1.5px solid var(--acc);background:#fff;color:#E2550C;font:700 14px Inter,sans-serif;border-radius:12px;min-height:40px;padding:0 14px;cursor:pointer}.ext button:disabled{border-color:#D2DAE0;color:#9AA6B2;cursor:default}
 .xv{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;list-style:none}.xv>b{font-size:16px}.xv .nw{font-size:13px;color:#1E5E3A}.xv .btn{margin-top:6px;min-height:44px}
 .xo{background:#FF6A13;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:8px;font-size:14px}.xo span{flex:1}.xo button{border:0;background:#fff;color:#0E1B2A;border-radius:10px;min-height:40px;padding:0 12px;font:700 14px Inter,sans-serif}
@@ -407,16 +408,24 @@ function shareWeek(){const data=btoa(unescape(encodeURIComponent(JSON.stringify(
 /* ---------- navigation ---------- */
 let RP=[],STEPS=[];
 const COLW={novice:'blau',easy:'blau',intermediate:'rot',advanced:'schwarz'};
-function mkSteps(segs){const e=GR.e,out=[];for(const [n,[i,t]] of segs.entries()){const k=e[i+2],fi=e[i+3],len=e[i+4];if(k===2)continue;
- if(k===3){const lab=(GR.sp||{})[String(fi)]||'Sonderabschnitt';out.push({key:'S'+fi,k:3,txt:lab,t,len:0,n,ref:'',nm:lab,d:''});continue}
+function mkSteps(segs){const e=GR.e,out=[];for(const [n,[i,t]] of segs.entries()){const k=e[i+2],fi=e[i+3],len=e[i+4];if(k===2){const p=out[out.length-1];if(p&&p.k===2){p.len+=len;p.m=n}else out.push({key:'W'+n,k:2,txt:'Zu Fuß',t,len,n,m:n,ref:'',nm:'Zu Fuß',d:''});continue}
+ if(k===3){const lab=(GR.sp||{})[String(fi)]||'Sonderabschnitt';out.push({key:'S'+fi,k:3,txt:lab,t,len:0,n,m:n,ref:'',nm:lab,d:''});continue}
  let key,txt,ref='',nm='',d='';if(k===1){const l=D.lifts[fi-GR.nr];key='L'+fi;nm=l[1]||'Lift';txt='Lift '+(l[1]||'ohne Namen')}
  else{const r=D.runs[fi];nm=r[2]||'';ref=r[3]||'';d=r[1];if(!nm&&!ref){const p=out[out.length-1];if(p&&p.k===0){p.len+=len;continue}}
   key='R'+(ref||nm||fi);txt='Piste '+(ref?ref+(nm&&nm!==ref?' · '+nm:''):(nm||'ohne Namen'))+(COLW[r[1]]?' ('+COLW[r[1]]+')':'')}
- const p=out[out.length-1];if(p&&p.key===key){p.len+=len;continue}
- out.push({key,k,txt,t,len,n,ref,nm,d})}
+ const p=out[out.length-1];if(p&&p.key===key){p.len+=len;p.m=n;continue}
+ out.push({key,k,txt,t,len,n,m:n,ref,nm,d})}
  // fold tiny piste pieces (<120 m) between equal neighbours
- return out.filter((s,j)=>!(s.k===0&&j>0&&j<out.length-1&&(s.len<80||(s.len<120&&out[j-1].key===out[j+1].key))))
-  .reduce((a,s)=>{const p=a[a.length-1];if(p&&p.key===s.key){p.len+=s.len}else a.push(s);return a},[])}
+ const res=out.filter((s,j)=>!(s.k===2&&s.len<200)).filter((s,j,o)=>!(s.k===0&&j>0&&j<o.length-1&&(s.len<80||(s.len<120&&o[j-1].key===o[j+1].key))))
+  .reduce((a,s)=>{const p=a[a.length-1];if(p&&p.key===s.key){p.len+=s.len;p.m=s.m}else a.push(s);return a},[]);
+ const z=(n,end)=>{const i=segs[n][0];return GR.xy[e[end?i+1:i]][2]};
+ res.forEach((s,j)=>{const nx=res[j+1],dz=z(s.m,1)-z(s.n,0),to=nx?(nx.k===1?' zum Lift '+nx.nm:nx.k===0?' zur Piste '+(nx.ref||nx.nm||''):''):'';
+  if(s.k===2)s.info=dz<-25?`Kein Lift, keine Piste: kurzes Stück abseits der Piste${to} hinübergleiten (ca. ${Math.round(s.len/10)*10} m).`:`Kein Lift, keine Piste: ca. ${Math.round(s.len/10)*10} m zu Fuß${s.len>150?', Ski abschnallen':''}${to}.`;
+  else if(s.k===3)s.info=/Taxi/.test(s.nm)?'Kein Lift: Am Pistenende ins Taxi oder den Skibus steigen und zum Falzarego-Pass fahren. Danach geht es mit der Seilbahn weiter.':/Pferd/.test(s.nm)?'Lange Abfahrt durchs Hidden Valley. Am Ende ziehen Pferde die Skifahrer am Seil bis Armentarola – einfach festhalten.':'Sonderabschnitt ohne Lift.';
+  else if(s.k===1&&dz<-30)s.info='Talfahrt: Hier fährst du mit der Bahn bergab – Ski mit in die Kabine nehmen.';
+  else if(s.k===0&&/skiroute/i.test(s.nm))s.info='Skiroute: markiert, aber nicht präpariert und nicht kontrolliert.';
+  else if(s.k===0&&(s.d==='connection'||/skiweg|ziehweg|verbindung/i.test(s.nm)))s.info='Verbindungsweg: eher flach – Schwung mitnehmen, stellenweise anschieben.'});
+ return res}
 function buildNav(){const e=GR.e;RP=[];STEPS=[];let cum=0;const pos=[];
  for(const [n,[i,t]] of PL.res.segs.entries()){const a=GR.xy[e[i]],b=GR.xy[e[i+1]];pos.push(cum);RP.push({a,b,cum,len:dm(a,b),t});cum+=dm(a,b)}
  // map steps to route distance
@@ -428,18 +437,18 @@ function startNav(demo){
  if(!PL.res||!PL.res.segs.length){navUI();return}
  NAV.on=true;NAV.idx=0;NAV.said={};NAV.off=0;NAV.dropped=null;
  try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
- if(demo){let along=0;const total=RP.length?RP[RP.length-1].cum+RP[RP.length-1].len:0;clearInterval(NAV.demo);
-  NAV.demo=setInterval(()=>{along+=60;if(along>=total){clearInterval(NAV.demo);return}let s=RP.find(x=>x.cum+x.len>=along);const u=(along-s.cum)/(s.len||1);onPos([s.a[0]+(s.b[0]-s.a[0])*u,s.a[1]+(s.b[1]-s.a[1])*u],s.t)},700)}
+ NAV.isDemo=!!demo;if(demo){NAV.dAlong=0;const total=RP.length?RP[RP.length-1].cum+RP[RP.length-1].len:0;clearInterval(NAV.demo);
+  NAV.demoTick=()=>{const along=NAV.dAlong;if(along>=total){clearInterval(NAV.demo);return}let s=RP.find(x=>x.cum+x.len>=along);const u=(along-s.cum)/(s.len||1);onPos([s.a[0]+(s.b[0]-s.a[0])*u,s.a[1]+(s.b[1]-s.a[1])*u],s.t)};NAV.demo=setInterval(()=>{NAV.dAlong+=60;NAV.demoTick()},700)}
  else if(navigator.geolocation){NAV.watch=navigator.geolocation.watchPosition(p=>onPos([p.coords.longitude,p.coords.latitude]),err=>{NAV.err='GPS nicht verfügbar: '+err.message;navUI()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
  navUI()}
-function stopNav(){NAV.on=false;clearInterval(NAV.demo);if(NAV.watch!=null)navigator.geolocation.clearWatch(NAV.watch);NAV.watch=null;NAV.follow=false;if(NAV.hutMk)NAV.hutMk.clearLayers();NAV.dropped=null;plan();draw();navUI();planUI()}
+function stopNav(){NAV.on=false;NAV.isDemo=false;clearInterval(NAV.demo);if(NAV.watch!=null)navigator.geolocation.clearWatch(NAV.watch);NAV.watch=null;NAV.follow=false;if(NAV.hutMk)NAV.hutMk.clearLayers();NAV.dropped=null;plan();draw();navUI();planUI()}
 function onPos(p,simT){NAV.pos=p;NAV.simT=simT;
  if(!me)me=L.circleMarker([p[1],p[0]],{radius:9,color:'#fff',weight:3,fillColor:'#1f6fd1',fillOpacity:1}).addTo(map);else me.setLatLng([p[1],p[0]]);
  if(Date.now()<(NAV.pauseUntil||0)){}else if(!NAV.follow){map.setView([p[1],p[0]],15);NAV.follow=true}else map.panTo([p[1],p[0]],{animate:false});
  const s=snap(p);if(!s){navUI();return}
  if(s.d>80){NAV.off++;if(NAV.off>=3){reroute(p);NAV.off=0;return}}else{NAV.off=0;NAV.idx=s.n;NAV.along=s.along;navExtCheck()}
  const nx=STEPS.find(x=>x.at>NAV.along+5);NAV.next=nx;NAV.cur=[...STEPS].reverse().find(x=>x.at<=NAV.along+5);
- const cur=NAV.cur;if(cur&&!NAV.said['c'+cur.at]){NAV.said['c'+cur.at]=1;say(spoken(cur))}
+ const cur=NAV.cur;if(cur&&!NAV.said['c'+cur.at]){NAV.said['c'+cur.at]=1;say(spoken(cur)+(cur.info?'. '+cur.info:''))}
  if(nx){const d=nx.at-NAV.along;if(d<150&&!NAV.said['n'+nx.at]){NAV.said['n'+nx.at]=1;say('Gleich: '+spoken(nx))}}
  const t=simT??nowMin();if(t-NAV.lastHome>2||NAV.home==null){NAV.lastHome=t;homeCheck(p,t)}
  navUI()}
@@ -457,12 +466,13 @@ function homeCheck(p,t){const s=nearest(p[0],p[1]),h=nearest(PLACES[PL.to][1],PL
  const buf=lo-t;NAV.home={state:buf<30?'bad':buf<75?'warn':'ok',latest:lo,eta:now.t};
  if(buf<30&&!NAV.said.h30){NAV.said.h30=1;say(`Achtung: Spätestens um ${hm(lo)} Uhr Richtung ${PLACES[PL.to][0]} aufbrechen.`)}}
 const BADGE={novice:'#1F6FD1',easy:'#1F6FD1',intermediate:'#D7263D',advanced:'#111'};
-function spoken(x){if(!x)return '';if(x.k===3)return x.nm.replace(/\s*\(.*\)/,'');if(x.k===1)return 'Lift '+x.nm;return 'Piste '+(x.ref?x.ref+(x.nm&&x.nm!==x.ref?', '+x.nm:''):(x.nm||'ohne Namen'))}
+function spoken(x){if(!x)return '';if(x.k===2)return 'Kurzes Stück ohne Lift';if(x.k===3)return x.nm.replace(/\s*\(.*\)/,'');if(x.k===1)return 'Lift '+x.nm;return 'Piste '+(x.ref?x.ref+(x.nm&&x.nm!==x.ref?', '+x.nm:''):(x.nm||'ohne Namen'))}
 function badge(x,big){const sz=big?96:36,fs=big?(String(x.ref).length>2?40:56):17,r=big?22:10;
+ if(x.k===2)return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:#8A97A6"><svg width="${big?48:20}" height="${big?48:20}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3"/><path d="M8 11l3-3 3 2 3 1"/><path d="M11 8l1 7"/></svg></span>`;
  if(x.k===3)return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:#8A5A2B;font-size:${big?20:11}px">${/Taxi/.test(x.nm)?'Taxi':'Ski'}</span>`;
  if(x.k===1)return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:#5B7590"><svg width="${big?48:20}" height="${big?48:20}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 4l18 5"/><path d="M12 6.5V12"/><rect x="7" y="12" width="10" height="8" rx="2"/></svg></span>`;
  return `<span class="bdg" style="width:${sz}px;height:${sz}px;border-radius:${r}px;background:${BADGE[x.d]||'#5B7590'};font-size:${fs}px${x.d==='advanced'?';box-shadow:inset 0 0 0 2px #fff':''}">${esc(x.ref||'')}</span>`}
-function sub(x){if(x.k===3)return 'Sonderabschnitt';if(x.k===1)return 'Lift · '+(x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m');return [COLW[x.d],x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m'].filter(Boolean).join(' · ')}
+function sub(x){if(x.k===2)return 'zu Fuß · '+Math.round(x.len/10)*10+' m';if(x.k===3)return 'Sonderabschnitt';if(x.k===1)return 'Lift · '+(x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m');return [COLW[x.d],x.len>=1000?(x.len/1000).toFixed(1).replace('.',',')+' km':Math.round(x.len/10)*10+' m'].filter(Boolean).join(' · ')}
 function hutsAhead(){const out=[];if(!PL.res||!RP.length)return out;const e=GR.e,segs=PL.res.segs,i0=Math.min(NAV.idx||0,RP.length-1);const now=NAV.simT??nowMin();const shift=now-segs[i0][1];const along0=NAV.along??RP[i0].cum;const pos=NAV.pos||RP[i0].a;
  for(const [hi,h] of HU.entries()){let best=null;for(let n=i0;n<RP.length;n++){if(e[segs[n][0]+2]===1)continue;const d=dm(h.c,RP[n].a);if(d<150&&(!best||d<best.d))best={d,n}}
   if(best){out.push({i:hi,h,on:1,dist:Math.max(0,RP[best.n].cum-along0),eta:segs[best.n][1]+shift});continue}
@@ -516,10 +526,10 @@ function navUI(){
  const h=NAV.home;const hcol=h?{ok:'#1E7A4A',warn:'#C78500',bad:'#D7263D'}[h.state]:'#9aa6b2';
  const htxt=!h?'Heimweg wird berechnet':h.state==='bad'&&!h.latest?'Heimweg per Lift nicht mehr möglich':h.latest?`aufbrechen bis ${hm(h.latest)}`:'genug Zeit bis Liftschluss';
  if(NAV.on){const cur=NAV.cur||STEPS[0],nx=NAV.next;
-  navTop.innerHTML=cur?`${NAV.extOffer?`<div class="xo"><span>Du bist ${NAV.extOffer.ahead} Min. vor dem Plan. Noch <b>${esc(NAV.extOffer.w.n.replace('Panorama: ',''))}</b> mitnehmen? (+${NAV.extOffer.dt} Min.)</span><button id="xoY">Ja</button><button id="xoN">Nein</button></div>`:''}<div class="nt-l">${NAV.dropped&&NAV.dropped.length?"Ohne "+esc(NAV.dropped.join(", "))+" – wegen Liftschluss":"Jetzt fahren"}</div><div class="nt-m">${badge(cur,true)}<div class="nt-n"><b>${esc(cur.k===1?cur.nm:(cur.nm||(cur.ref?'Piste '+cur.ref:'Piste')))}</b><span>${esc(sub(cur))}</span></div></div>`:'';
-  navNext.innerHTML=NAV.err?`<b style="color:#D7263D">${esc(NAV.err)}</b>`:nx?`<span class="nn-l">Danach</span>${badge(nx,false)}<b>${esc(nx.k===1?nx.nm:(nx.nm||'Piste '+(nx.ref||'')))}</b><span class="nn-d">${NAV.along!=null?'in '+((nx.at-NAV.along)>=1000?((nx.at-NAV.along)/1000).toFixed(1).replace('.',',')+' km':Math.max(0,Math.round((nx.at-NAV.along)/10)*10)+' m'):''}</span>`:'<b>Ziel erreicht</b>';
-  navBot.innerHTML=`<span class="hd" style="background:${hcol}"></span><span class="hb"><b>${h&&h.state!=='ok'?'Heimweg knapp':'Heimweg ok'}</b><span>${esc(htxt)}</span></span><button class="btn" id="bHutNav" aria-label="Hütten voraus" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></button><button class="btn" id="bSay" aria-label="Ansage wiederholen" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button><button class="btn dark" id="bStop">Beenden</button>`;
-  if(window.xoY){xoY.onclick=()=>{const o=NAV.extOffer;NAV.extOffer=null;NAV.extNext=Date.now()+1800000;navInsert(o.w);navUI()};xoN.onclick=()=>{NAV.extOffer=null;NAV.extNext=Date.now()+1800000;navUI()}}bStop.onclick=stopNav;bHutNav.onclick=()=>{HLM='navhut';hlv.classList.add('open');navHutUI()};bSay.onclick=()=>say(spoken(NAV.cur||STEPS[0]));return}
+  navTop.innerHTML=cur?`${NAV.extOffer?`<div class="xo"><span>Du bist ${NAV.extOffer.ahead} Min. vor dem Plan. Noch <b>${esc(NAV.extOffer.w.n.replace('Panorama: ',''))}</b> mitnehmen? (+${NAV.extOffer.dt} Min.)</span><button id="xoY">Ja</button><button id="xoN">Nein</button></div>`:''}<div class="nt-l">${NAV.dropped&&NAV.dropped.length?"Ohne "+esc(NAV.dropped.join(", "))+" – wegen Liftschluss":"Jetzt fahren"}</div><div class="nt-m">${badge(cur,true)}<div class="nt-n"><b>${esc(cur.k===1||cur.k===2?cur.nm:(cur.nm||(cur.ref?'Piste '+cur.ref:'Piste')))}</b><span>${esc(sub(cur))}</span></div></div>`+(cur.info?`<div class="hint">ⓘ ${esc(cur.info)}</div>`:''):'';
+  navNext.innerHTML=NAV.err?`<b style="color:#D7263D">${esc(NAV.err)}</b>`:nx?`<span class="nn-l">Danach</span>${badge(nx,false)}<b>${esc(nx.k===1||nx.k===2?nx.nm:(nx.nm||'Piste '+(nx.ref||'')))}${nx.info?' ⓘ':''}</b><span class="nn-d">${NAV.along!=null?'in '+((nx.at-NAV.along)>=1000?((nx.at-NAV.along)/1000).toFixed(1).replace('.',',')+' km':Math.max(0,Math.round((nx.at-NAV.along)/10)*10)+' m'):''}</span>`:'<b>Ziel erreicht</b>';
+  navBot.innerHTML=`<span class="hd" style="background:${hcol}"></span><span class="hb"><b>${h&&h.state!=='ok'?'Heimweg knapp':'Heimweg ok'}</b><span>${esc(htxt)}</span></span>${NAV.isDemo?'<button class="btn" id="bSkip" aria-label="Nächster Schritt" title="Nächster Schritt" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/></svg></button>':''}<button class="btn" id="bHutNav" aria-label="Hütten voraus" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></button><button class="btn" id="bSay" aria-label="Ansage wiederholen" style="width:48px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></button><button class="btn dark" id="bStop">Beenden</button>`;
+  if(window.xoY){xoY.onclick=()=>{const o=NAV.extOffer;NAV.extOffer=null;NAV.extNext=Date.now()+1800000;navInsert(o.w);navUI()};xoN.onclick=()=>{NAV.extOffer=null;NAV.extNext=Date.now()+1800000;navUI()}}if(window.bSkip)bSkip.onclick=()=>{const nx=STEPS.find(x=>x.at>(NAV.along??0)+5);if(!nx)return;NAV.dAlong=nx.at+2;NAV.pauseUntil=0;NAV.demoTick()};bStop.onclick=stopNav;bHutNav.onclick=()=>{HLM='navhut';hlv.classList.add('open');navHutUI()};bSay.onclick=()=>say(spoken(NAV.cur||STEPS[0]));return}
  if(pNav.hidden)return;
  if(!PL.res||!PL.res.segs.length){pNav.innerHTML='<p>Erst unter „Planen“ eine Tour berechnen: ein Ziel oder Highlight hinzufügen oder ein anderes Ziel wählen.</p>';return}
  pNav.innerHTML=`${NAV.err?`<p>${esc(NAV.err)}</p>`:''}<p>Die Navigation zeigt dir immer nur zwei Dinge: welche Piste du gerade fährst und welche als Nächstes kommt – mit Nummer und Name, auch als Ansage.</p><div class="row"><button class="btn primary" id="bLive">Mit GPS starten</button><button class="btn" id="bDemo">Demo-Fahrt</button></div><p class="note">Seite offen lassen, Bildschirm darf aus sein. Liftschluss vorerst pauschal 16:30.</p>`;
