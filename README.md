@@ -11,3 +11,4 @@ Daten © OpenStreetMap-Mitwirkende (ODbL), aufbereitet von OpenSkiMap; Höhendat
 - **Arlberg** (Skitage 28.–30.12.2026, Hotel Salome Oberlech): Daten in `data/arlberg/` (OpenSkiMap, Copernicus-DEM, Liftzeiten laut Ski Arlberg). Hütten folgen.
 - **Sella Ronda** (2.–7.1.2027, Hotel Fil Da Mont): Daten in `data/`.
 Umschalten oben in der Planung oder per `?r=arlberg` / `?r=sella`.
+- **Kitzbühel** (Skitage 7.–12.2.2027, Wagstätt Residenzen Jochberg): Daten in `data/kitz/` (KitzSki, Liftzeiten Februar laut KitzSki/Kitzbüheler Alpen).
