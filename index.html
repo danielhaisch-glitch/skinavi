@@ -47,6 +47,14 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tg{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#EEF2F5;color:#334455}.tg.sun{background:#FFF1CC;color:#7A5200}.lks{display:flex;gap:14px;margin-top:6px}.lk{font-size:13px;font-weight:600;color:#E2550C;text-decoration:none;min-height:28px;display:inline-flex;align-items:center}.pp .tgs{margin:6px 0}
 .arw{background:none;border:0}.arw svg{filter:drop-shadow(0 1px 2px rgba(14,27,42,.35))}
 .hll[hidden]{display:none}
+.hdn{border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:block}.hdn .mo{font-size:12px;font-weight:600;color:#E2550C;white-space:nowrap}
+.hd-body{flex:1;min-height:0;padding:0 4px 24px;display:flex;flex-direction:column;gap:10px;overflow:auto}
+.hd-ph{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -4px}.hd-ph figure{margin:0;flex:0 0 86%;scroll-snap-align:start;position:relative}.hd-ph img{width:100%;height:220px;object-fit:cover;border-radius:16px;display:block;background:#E6EBEF}.hd-ph figcaption{position:absolute;left:10px;bottom:8px;font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.hd-noph{height:120px;width:100%;border-radius:16px;background:#E6EBEF;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:14px}
+.hd-rt{font-size:16px}.st{color:#E2A400;letter-spacing:1px}
+.hd-act{display:flex;gap:8px;flex-wrap:wrap}.hd-act .btn{min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:0 14px}.hd-act .primary{flex:1}
+.hd-h{font-size:16px;margin:8px 0 0}.rv{background:#fff;border-radius:14px;padding:10px 12px}.rv p{margin:6px 0 0;font-size:14px;line-height:1.4}.gattr{font-size:11px;margin:4px 0 0}
+.leaflet-popup-content .pd{background:none;border:0;color:#E2550C;font-weight:600;padding:6px 0;cursor:pointer}
 .hint{margin-top:12px;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35;color:#fff}
 .ext{display:flex;align-items:center;gap:8px;margin:12px 0 0;padding:10px 12px;border-radius:14px;background:#F6F8FA}.ext>span{flex:1;display:flex;flex-direction:column}.ext b{font-size:14px}.ext small{font-size:12px;color:var(--mut)}.ext button{border:1.5px solid var(--acc);background:#fff;color:#E2550C;font:700 14px Inter,sans-serif;border-radius:12px;min-height:40px;padding:0 14px;cursor:pointer}.ext button:disabled{border-color:#D2DAE0;color:#9AA6B2;cursor:default}
 .xv{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;list-style:none}.xv>b{font-size:16px}.xv .nw{font-size:13px;color:#1E5E3A}.xv .btn{margin-top:6px;min-height:44px}
@@ -254,8 +262,8 @@ function init(){
  const hz=()=>{if(map.getZoom()>=14)map.addLayer(hutLayer);else map.removeLayer(hutLayer)};map.on('zoomend',hz);
  for(const [i,r] of D.runs.entries()){if(r[1]==='freeride')continue;L.polyline(r[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(short(r[2])||'Piste')}</b> ${r[3]?'Nr. '+esc(r[3]):''}<br>${esc(DIFF[r[1]]||'')}<br><button data-k="r" data-i="${i}">${addLbl()}</button>`).addTo(base)}
  for(const [i,l] of D.lifts.entries())L.polyline(l[0].map(p=>[p[1],p[0]]),{color:'#000',opacity:0,weight:14}).bindPopup(()=>`<b>${esc(l[1]||'Lift')}</b><br>Letzte Fahrt ${esc(LH[i]||'?')}<br><button data-k="l" data-i="${i}">${addLbl()}</button>`).addTo(base);
- for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:5,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:2}).bindPopup(()=>`<b>${esc(h.n)}</b> · ${esc(h.ele)} m<div class="pp">${hutTags(h,750)}</div><button data-k="h" data-i="${i}">${addLbl()}</button>`,{maxWidth:260}).addTo(hutLayer);
- document.addEventListener('click',ev=>{const b=ev.target.closest('.leaflet-popup-content button');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;
+ for(const [i,h] of HU.entries())L.circleMarker([h.c[1],h.c[0]],{radius:5,color:'#fff',fillColor:'#8A5A2B',fillOpacity:1,weight:2}).bindPopup(()=>`<b>${esc(h.n)}</b> · ${esc(h.ele)} m<div class="pp">${hutTags(h,750)}</div><button data-k="h" data-i="${i}">${addLbl()}</button> <button class="pd" data-hd="${i}">Fotos & Bewertungen</button>`,{maxWidth:260}).addTo(hutLayer);
+ document.addEventListener('click',ev=>{const b=ev.target.closest('.leaflet-popup-content button');if(!b||!b.dataset.k)return;const k=b.dataset.k,i=+b.dataset.i;
   const w={k,i,n:k==='h'?HU[i].n:k==='l'?(D.lifts[i][1]||'Lift'):(short(D.runs[i][2])||'Piste')};if(k==='r'){w.g=runGroup(i);if(D.runs[i][3])w.n+=' ('+D.runs[i][3]+')'}map.closePopup();addTarget(w);draw();planUI()});
  pickX.onclick=()=>{PICK=false;map.addLayer(base);document.body.classList.remove('picking');pickBar.hidden=true};
  loadWeek();dayToPL(CUR);plan();draw();planUI();
@@ -363,8 +371,39 @@ function hutTags(h,t){const S=hutSun(h,t??750),tg=[];if(S)tg.push(`<span class="
  if(h.veg)tg.push('<span class="tg">vegetarisch</span>');if(h.self)tg.push('<span class="tg">Selbstbedienung</span>');if(h.res)tg.push('<span class="tg">Reservierung</span>');if(h.card)tg.push('<span class="tg">Kartenzahlung</span>');if(h.kids)tg.push('<span class="tg">Kinderbereich</span>');
  const links=[];if(h.tel)links.push(`<a class="lk" href="tel:${esc(h.tel.replace(/[^+\d]/g,''))}">Anrufen</a>`);if(h.web&&/^https?:/.test(h.web))links.push(`<a class="lk" href="${esc(h.web)}" target="_blank" rel="noopener">Website</a>`);
  return `<span class="tgs">${tg.join('')}</span>${links.length?`<span class="lks">${links.join('')}</span>`:''}`}
+const GKEY='AIzaSyCyGdUz4ShGT4RQwiwkU6rF9GtCiWwZgHA',GP={};
+const gKey=h=>'skinavi.gp.'+RG.id+'.'+h.n+'@'+h.c.join(',');
+async function gPlace(h){if(GP[gKey(h)])return GP[gKey(h)];let id=null;try{id=localStorage.getItem(gKey(h))}catch(e){}
+ if(!id){const r=await fetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':GKEY,'X-Goog-FieldMask':'places.id,places.location'},body:JSON.stringify({textQuery:h.n,languageCode:'de',maxResultCount:3,locationBias:{circle:{center:{latitude:h.c[1],longitude:h.c[0]},radius:400}}})});
+  const j=await r.json();if(j.error)throw new Error(j.error.message);
+  const p=(j.places||[]).map(p=>({p,d:dm(h.c,[p.location.longitude,p.location.latitude])})).sort((a,b)=>a.d-b.d)[0];
+  if(!p||p.d>600)return GP[gKey(h)]={none:1};id=p.p.id;try{localStorage.setItem(gKey(h),id)}catch(e){}}
+ const r=await fetch('https://places.googleapis.com/v1/places/'+id+'?languageCode=de',{headers:{'X-Goog-Api-Key':GKEY,'X-Goog-FieldMask':'rating,userRatingCount,reviews,photos,googleMapsUri'}});
+ const j=await r.json();if(j.error)throw new Error(j.error.message);return GP[gKey(h)]=j}
+const gPhoto=(p,w)=>`https://places.googleapis.com/v1/${p.name}/media?maxWidthPx=${w}&key=${GKEY}`;
+const stars=v=>{const f=Math.round(v*2)/2;return '★'.repeat(Math.floor(f))+(f%1?'½':'')};
+let HDBACK=null;
+function openHut(i,back){const h=HU[i];HDBACK=back||null;HLM='hutd';hlv.classList.add('open');hlv.setAttribute('aria-label',h.n);
+ const sel=()=>PL.wps.some(w=>w.k==='h'&&w.i===i);const on=hutsOnRoute().find(x=>x.i===i);
+ const render=(g,err)=>{const ph=g&&g.photos?g.photos.slice(0,4):[];const rv=g&&g.reviews?g.reviews.filter(r=>r.text&&r.text.text).slice(0,3):[];
+  hlv.innerHTML=`<div class="hlh"><div class="r"><button class="back" id="hdBack" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 style="font-size:22px">${esc(h.n)}</h1></div></div>
+  <div class="hd-body">
+   <div class="hd-ph">${ph.length?ph.map(p=>`<figure><img src="${gPhoto(p,720)}" alt="Foto ${esc(h.n)}" loading="lazy"><figcaption>${esc((p.authorAttributions&&p.authorAttributions[0]&&p.authorAttributions[0].displayName)||'')}</figcaption></figure>`).join(''):`<div class="hd-noph">${err?'Fotos gerade nicht verfügbar':g===undefined?'Fotos werden geladen …':'Kein Foto bei Google'}</div>`}</div>
+   <div class="hd-rt">${g&&g.rating?`<span class="st">${stars(g.rating)}</span> <b>${g.rating.toFixed(1).replace('.',',')}</b> <span class="note">(${g.userRatingCount||0} Bewertungen bei Google)</span>`:g===undefined?'<span class="note">Bewertung wird geladen …</span>':`<span class="note">${err?'Bewertungen gerade nicht verfügbar':'Keine Google-Bewertung gefunden'}</span>`}</div>
+   <p class="note" style="margin:0">${on?'An deiner Route · ca. '+hm(on.t)+' Uhr · ':''}${esc(String(h.ele))} m</p>
+   <div class="tgs">${hutTags(h,on?on.t:750)}</div>
+   ${h.desc?`<p style="margin:0;font-size:14px;line-height:1.4">${esc(h.desc)}</p>`:''}
+   <div class="hd-act"><button class="btn primary" id="hdAdd">${sel()?'Aus der Route entfernen':'In die Route einbauen'}</button>${g&&g.googleMapsUri?`<a class="btn" href="${esc(g.googleMapsUri)}" target="_blank" rel="noopener">Google Maps</a>`:''}${h.tel?`<a class="btn" href="tel:${esc(h.tel)}">Anrufen</a>`:''}</div>
+   ${rv.length?`<h2 class="hd-h">Rezensionen</h2>${rv.map(r=>`<div class="rv"><div><b>${esc((r.authorAttribution&&r.authorAttribution.displayName)||'Gast')}</b> <span class="st">${stars(r.rating||0)}</span> <span class="note">${esc(r.relativePublishTimeDescription||'')}</span></div><p>${esc(r.text.text.length>280?r.text.text.slice(0,277)+'…':r.text.text)}</p></div>`).join('')}`:''}
+   ${g&&!g.none?'<p class="note gattr">Fotos und Bewertungen: Google</p>':''}
+   ${err?`<p class="note" style="color:#8A3200">Google meldet: ${esc(err)}</p>`:''}
+  </div>`;
+  hdBack.onclick=()=>{if(HDBACK)HDBACK();else hlv.classList.remove('open')};
+  hdAdd.onclick=()=>{const j=PL.wps.findIndex(w=>w.k==='h'&&w.i===i);if(j>=0){PL.wps.splice(j,1);plan()}else addTarget({k:'h',i,n:h.n});draw();if(NAV.on){hlv.classList.remove('open')}else render(g,err)}};
+ render(GP[gKey(h)]);if(!GP[gKey(h)])gPlace(h).then(g=>{if(HLM==='hutd')render(g)}).catch(e=>{if(HLM==='hutd')render(null,e.message||String(e))})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hd]');if(!b)return;e.preventDefault();e.stopPropagation();map&&map.closePopup();const back=HLM==='hut'&&hlv.classList.contains('open')?()=>{HLM='hut';hlUI()}:HLM==='navhut'&&hlv.classList.contains('open')?()=>{HLM='navhut';navHutUI()}:null;openHut(+b.dataset.hd,back)},true);
 function hutList(){const on=hutsOnRoute(),ids=new Set(on.map(x=>x.i));
- const row=(h,t)=>{const sel=PL.wps.some(w=>w.k==='h'&&w.i===h.i);return `<li class="hlc${sel?' on':''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="tx"><b>${esc(h.n)}</b><span>${t!=null?(t>=705&&t<=795?'<b style="color:#E2550C">Mittag</b> · ':'')+'an der Route · ca. '+hm(t)+' Uhr':'abseits der Route'} · ${esc(String(h.ele).replace(/\B(?=(\d{3})+$)/g,'.'))} m</span>${hutTags(h,t)}</span><button class="add" data-hut="${h.i}" aria-label="${esc(h.n)} ${sel?'entfernen':'hinzufügen'}">${sel?'✓':'+'}</button></li>`};
+ const row=(h,t)=>{const sel=PL.wps.some(w=>w.k==='h'&&w.i===h.i);return `<li class="hlc${sel?' on':''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A5A2B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span class="tx"><button class="hdn" data-hd="${h.i}"><b>${esc(h.n)}</b> <span class="mo">Fotos & Bewertungen ›</span></button><span>${t!=null?(t>=705&&t<=795?'<b style="color:#E2550C">Mittag</b> · ':'')+'an der Route · ca. '+hm(t)+' Uhr':'abseits der Route'} · ${esc(String(h.ele).replace(/\B(?=(\d{3})+$)/g,'.'))} m</span>${hutTags(h,t)}</span><button class="add" data-hut="${h.i}" aria-label="${esc(h.n)} ${sel?'entfernen':'hinzufügen'}">${sel?'✓':'+'}</button></li>`};
  const rest=HU.map((h,i)=>({...h,i})).filter(h=>!ids.has(h.i)).sort((a,b)=>a.n.localeCompare(b.n));
  return `<ul class="hll">${on.length?'<li class="note" style="padding:0 4px">An deiner Route, nach Uhrzeit</li>'+on.map(h=>row(h,h.t)).join(''):'<li class="note">Keine Hütte direkt an der Route.</li>'}<li class="note" style="padding:8px 4px 0">Weitere Hütten (Umweg)</li>${rest.map(h=>row(h,null)).join('')}</ul>`}
 function hlUI(){const COLHL={easy:'#1F6FD1',intermediate:'#D7263D',advanced:'#111'},CW={easy:'blau',intermediate:'rot',advanced:'schwarz'};
@@ -485,7 +524,7 @@ function navAddHut(i){const p=NAV.pos||RP[NAV.idx||0].a;const n=nearest(p[0],p[1
  say('Route zur Hütte '+HU[i].n+' berechnet. '+(dropped.length?dropped.join(' und ')+(dropped.length>1?' entfallen.':' entfällt.'):''));return true}
 function navHutUI(){const L0=hutsAhead(),now=NAV.simT??nowMin();
  const item=x=>{const h=x.h;const where=x.on?`Auf deiner Route · in ${fmtKm(x.dist)} · ca. ${hm(x.eta)}`:`Kleiner Umweg · ${fmtKm(x.dist)} Luftlinie`;
-  return `<li class="hlc"><span class="dt" style="background:#8A5A2B"></span><span class="tx"><b>${esc(h.n)}</b><span>${esc(where)}${h.ele?' · '+esc(h.ele)+' m':''}</span><span class="tgs">${hutTags(h,x.eta??now)}</span></span><button class="btn ${x.on?'':'primary'}" style="min-height:40px;padding:0 12px;font-size:13px;border-radius:12px" data-nh="${x.i}" data-on="${x.on}">${x.on?'Karte':'Einbauen'}</button></li>`};
+  return `<li class="hlc"><span class="dt" style="background:#8A5A2B"></span><span class="tx"><button class="hdn" data-hd="${x.i}"><b>${esc(h.n)}</b> <span class="mo">Fotos & Bewertungen ›</span></button><span>${esc(where)}${h.ele?' · '+esc(h.ele)+' m':''}</span><span class="tgs">${hutTags(h,x.eta??now)}</span></span><button class="btn ${x.on?'':'primary'}" style="min-height:40px;padding:0 12px;font-size:13px;border-radius:12px" data-nh="${x.i}" data-on="${x.on}">${x.on?'Karte':'Einbauen'}</button></li>`};
  const on=L0.filter(x=>x.on),off=L0.filter(x=>!x.on);
  hlv.innerHTML=`<div class="hlh"><div class="r"><button class="back" id="nhBack" aria-label="Zurück"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Hütten voraus</h1><span class="cnt">${hm(now)}</span></div><p class="note" style="margin:0">Ab deinem Standort, sortiert nach Entfernung. Sonne zur voraussichtlichen Ankunft.</p></div>
  <ul class="hll">${on.length?`<li class="sec">Auf deiner Route</li>${on.map(item).join('')}`:'<li class="note" style="padding:4px">Auf dem restlichen Weg liegt keine Hütte mehr direkt an der Route.</li>'}${off.length?`<li class="sec">In der Nähe – mit Umweg</li>${off.map(item).join('')}`:''}</ul>`;
