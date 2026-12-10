@@ -61,6 +61,8 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .xv{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;list-style:none}.xv>b{font-size:16px}.xv .nw{font-size:13px;color:#1E5E3A}.xv .btn{margin-top:6px;min-height:44px}
 .xo{background:#FF6A13;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:8px;font-size:14px}.xo span{flex:1}.xo button{border:0;background:#fff;color:#0E1B2A;border-radius:10px;min-height:40px;padding:0 12px;font:700 14px Inter,sans-serif}
 #pickBar{position:fixed;left:12px;right:12px;top:calc(80px + env(safe-area-inset-top));z-index:1200;background:#0E1B2A;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px Inter,sans-serif;display:flex;align-items:center;gap:10px}#pickBar[hidden]{display:none}#pickBar button{margin-left:auto;border:0;background:#fff;color:#0E1B2A;border-radius:10px;min-height:36px;padding:0 12px;font:600 13px Inter,sans-serif}
+#bFull{position:fixed;right:12px;bottom:calc(56vh + 36px);z-index:700;width:48px;height:48px;border-radius:14px;border:0;background:#fff;box-shadow:0 2px 10px rgba(14,27,42,.18);display:flex;align-items:center;justify-content:center}#bFullX{display:none}
+body.fullmap #map{bottom:0}body.fullmap .sheet,body.fullmap .pill,body.fullmap #bFull{display:none}body.fullmap #bFullX{display:flex;align-items:center;gap:8px;position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));z-index:900;min-height:48px;padding:0 18px 0 12px;border:0;border-radius:24px;background:#0E1B2A;color:#fff;font:600 16px Inter,sans-serif;box-shadow:0 2px 12px rgba(14,27,42,.3)}body.navmode #bFull{display:none}
 body.picking .sheet{transform:translateY(70%)}body.picking #map{cursor:crosshair}
 .trip{display:flex;gap:6px;background:#E6EBEF;border-radius:12px;padding:3px;margin:0 0 10px}.trip button{flex:1;border:0;background:none;border-radius:9px;min-height:44px;font:inherit;color:#4E5D6C;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}.trip b{font-size:14px}.trip span{font-size:11px}.trip button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(14,27,42,.15)}
 .combo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:1.5px dashed #C9D3DC;background:#fff;border-radius:14px;padding:10px 14px;font:inherit;color:var(--ink);cursor:pointer;min-height:48px}.combo b{font-size:14px}.combo span{font-size:12px;color:var(--mut)}.combo.on{border:2px solid var(--acc);background:#FFF6F0}
@@ -105,6 +107,7 @@ body.navmode #map{top:var(--mt,252px);bottom:84px}
 </head>
 <body>
 <div id="navTop"></div><div id="navNext"></div><div id="map"></div><div id="navBot"></div>
+<button id="bFull" aria-label="Karte im Vollbild"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="bFullX" aria-label="Vollbild verlassen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück zur Planung</button>
 <div class="pill"><select id="sStartTop" aria-label="Losfahren um"></select></div>
 <div class="sheet"><div class="handle"></div><div id="pPlan"></div><div id="pNav" hidden></div></div>
 <div id="pickBar" hidden role="status">Tippe auf der Karte genau auf dein Hotel <button id="pickX">Abbrechen</button></div>
@@ -638,6 +641,11 @@ function navUI(){
  pNav.innerHTML=`${NAV.err?`<p>${esc(NAV.err)}</p>`:''}<p>Die Navigation zeigt dir immer nur zwei Dinge: welche Piste du gerade fährst und welche als Nächstes kommt – mit Nummer und Name, auch als Ansage.</p><div class="row"><button class="btn primary" id="bLive">Mit GPS starten</button><button class="btn" id="bDemo">Demo-Fahrt</button></div><p class="note">Seite offen lassen, Bildschirm darf aus sein. Liftschluss vorerst pauschal 16:30.</p>`;
  bLive.onclick=()=>startNav(false);bDemo.onclick=()=>startNav(true)}
 }
+
+{const setFull=on=>{if(on===document.body.classList.contains('fullmap'))return;document.body.classList.toggle('fullmap',on);setTimeout(()=>{try{_ev('map').invalidateSize()}catch(e){}},50)};
+ bFull.onclick=()=>{setFull(true);try{history.pushState({full:1},'')}catch(e){}};
+ bFullX.onclick=()=>{if(history.state&&history.state.full)history.back();else setFull(false)};
+ addEventListener('popstate',()=>setFull(false));addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fullmap'))bFullX.click()})}
 </script>
 </body>
 </html>
