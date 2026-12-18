@@ -12,3 +12,4 @@ Daten © OpenStreetMap-Mitwirkende (ODbL), aufbereitet von OpenSkiMap; Höhendat
 - **Sella Ronda** (2.–7.1.2027, Hotel Fil Da Mont): Daten in `data/`.
 Umschalten oben in der Planung oder per `?r=arlberg` / `?r=sella`.
 - **Kitzbühel** (Skitage 7.–12.2.2027, Wagstätt Residenzen Jochberg): Daten in `data/kitz/` (KitzSki + SkiWelt Wilder Kaiser–Brixental per Bus, Liftzeiten Februar laut KitzSki/Kitzbüheler Alpen).
+- **Garmisch-Classic** – Tagesausflug 19.12.2026 (Live-Status Lifte/Pisten via Intermaps)
