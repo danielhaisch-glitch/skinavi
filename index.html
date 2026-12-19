@@ -62,6 +62,8 @@ select{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1.5p
 .xv{background:#fff;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px;list-style:none}.xv>b{font-size:16px}.xv .nw{font-size:13px;color:#1E5E3A}.xv .btn{margin-top:6px;min-height:44px}
 .xo{background:#FF6A13;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:8px;font-size:14px}.xo span{flex:1}.xo button{border:0;background:#fff;color:#0E1B2A;border-radius:10px;min-height:40px;padding:0 12px;font:700 14px Inter,sans-serif}
 #pickBar{position:fixed;left:12px;right:12px;top:calc(80px + env(safe-area-inset-top));z-index:1200;background:#0E1B2A;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px Inter,sans-serif;display:flex;align-items:center;gap:10px}#pickBar[hidden]{display:none}#pickBar button{margin-left:auto;border:0;background:#fff;color:#0E1B2A;border-radius:10px;min-height:36px;padding:0 12px;font:600 13px Inter,sans-serif}
+.kpi{list-style:none;margin:6px 0 2px;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.kpi li{background:#F4F6F8;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.kpi b{font-size:18px;color:#0E1B2A}.kpi span{font-size:12px;color:#4E5D6C}
+#recBar{position:fixed;left:12px;right:12px;top:calc(76px + env(safe-area-inset-top));z-index:850}#recBar .rb{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 8px 8px 14px;box-shadow:0 2px 12px rgba(14,27,42,.2)}#recBar .dot{width:12px;height:12px;border-radius:50%;background:#D7263D;animation:rp 1.4s infinite}@keyframes rp{50%{opacity:.3}}#recBar .tx{flex:1;display:flex;flex-direction:column;min-width:0}#recBar .tx b{font-size:14px}#recBar .tx span{font-size:12.5px;color:#4E5D6C}#recBar button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#D7263D;color:#fff;font:600 15px Inter,sans-serif}
 #bFull{position:fixed;right:12px;bottom:calc(56vh + 36px);z-index:700;width:48px;height:48px;border-radius:14px;border:0;background:#fff;box-shadow:0 2px 10px rgba(14,27,42,.18);display:flex;align-items:center;justify-content:center}#bFullX{display:none}
 body.fullmap #map{bottom:0}body.fullmap .sheet,body.fullmap .pill,body.fullmap #bFull{display:none}body.fullmap #bFullX{display:flex;align-items:center;gap:8px;position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));z-index:900;min-height:48px;padding:0 18px 0 12px;border:0;border-radius:24px;background:#0E1B2A;color:#fff;font:600 16px Inter,sans-serif;box-shadow:0 2px 12px rgba(14,27,42,.3)}body.navmode #bFull{display:none}
 body.picking .sheet{transform:translateY(70%)}body.picking #map{cursor:crosshair}
@@ -111,6 +113,7 @@ body.navmode #map{top:var(--mt,252px);bottom:84px}
 <div id="navTop"></div><div id="navNext"></div><div id="map"></div><div id="navBot"></div>
 <button id="bFull" aria-label="Karte im Vollbild"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E1B2A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="bFullX" aria-label="Vollbild verlassen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück zur Planung</button>
 <div class="pill"><select id="sStartTop" aria-label="Losfahren um"></select></div>
+<div id="recBar" hidden></div>
 <div class="sheet"><div class="handle"></div><div id="pPlan"></div><div id="pNav" hidden></div></div>
 <div id="pickBar" hidden role="status">Tippe auf der Karte genau auf dein Hotel <button id="pickX">Abbrechen</button></div>
 <div id="hlv" role="dialog" aria-label="Highlights"></div>
@@ -385,6 +388,47 @@ function sunbar(){const e=GR.e,segs=PL.res.segs;if(!segs.length)return '';const 
 function fmtDur(m){const r=Math.round(m);return Math.floor(r/60)+':'+String(r%60).padStart(2,'0')}
 function fmtKm(m){return m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.round(m/10)*10+' m'}
 
+
+/* ---- Aufzeichnung ---- */
+let REC={on:false,pts:[],wid:null,line:null,t0:0,lock:null,quiet:false};
+const recLoad=()=>{try{return JSON.parse(localStorage.getItem('skinavi.recs'))||[]}catch(e){return []}};
+const recSave=L=>{try{localStorage.setItem('skinavi.recs',JSON.stringify(L.slice(0,12)))}catch(e){}};
+function recStats(P){let km=0,dn=0,up=0,vmax=0,ride=0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];const d=dm(a,b);km+=d;const dz=(b[2]!=null&&a[2]!=null)?b[2]-a[2]:0;const dt=(b[3]-a[3])/1000;if(dz<0)dn-=dz;else up+=dz;if(dt>=2&&dt<=30){const v=d/dt*3.6;if(v>vmax&&v<130)vmax=v}}
+ const dur=P.length?(P[P.length-1][3]-P[0][3])/1000:0;return {km:km/1000,dn,up,vmax,dur}}
+const fmtHM=sec=>{const m=Math.round(sec/60);return Math.floor(m/60)+':'+String(m%60).padStart(2,'0')};
+async function recLock(){try{if('wakeLock' in navigator)REC.lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(REC.on&&document.visibilityState==='visible')recLock()});
+function recStart(quiet){if(!navigator.geolocation){alert('GPS ist auf diesem Gerät nicht verfügbar.');return}
+ REC={on:true,pts:[],wid:null,line:L.polyline([],{color:'#7B3FE4',weight:4,opacity:.9}).addTo(map),t0:Date.now(),lock:null,quiet:!!quiet};recLock();
+ REC.wid=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(c.accuracy>60)return;REC.err=null;const pt=[+c.longitude.toFixed(6),+c.latitude.toFixed(6),c.altitude!=null?Math.round(c.altitude):null,p.timestamp||Date.now(),c.speed!=null&&c.speed>=0?Math.round(c.speed*36)/10:null];const last=REC.pts[REC.pts.length-1];if(last&&dm(last,pt)<6&&pt[3]-last[3]<15000)return;{const n=GR.xy.reduce((b,q)=>{const d=(q[0]-pt[0])**2+(q[1]-pt[1])**2;return d<b[0]?[d,q]:b},[1e9,null])[1];if(n&&dm(n,pt)<(pt[2]==null?300:80))pt[2]=Math.round(n[2])}
+  REC.pts.push(pt);REC.line.addLatLng([pt[1],pt[0]]);if(!NAV.on&&REC.pts.length===1)map.setView([pt[1],pt[0]],15);recBar()},e=>{REC.err='GPS: '+e.message;recBar()},{enableHighAccuracy:true,maximumAge:2000,timeout:30000});
+ recBar();if(!quiet)planUI()}
+function recStop(){if(!REC.on)return;navigator.geolocation.clearWatch(REC.wid);try{REC.lock&&REC.lock.release()}catch(e){}REC.on=false;
+ if(REC.pts.length>=3){const L=recLoad();L.unshift({reg:RG.id,name:RG.name,t0:REC.t0,pts:REC.pts,k:recKPI(REC.pts)});recSave(L)}REC.justStopped=true;recBar();planUI();REC.justStopped=false}
+
+function liftProj(P,only){let best=null;D.lifts.forEach((l,li)=>{if(only!=null&&li!==only)return;const c=l[0];let acc=0;const tot=c.reduce((s,q,k)=>k?s+dm(c[k-1],q):0,0)||1;for(let k=1;k<c.length;k++){const a=c[k-1],b=c[k],kx=111320*Math.cos(a[1]*Math.PI/180),ky=110540;const ax=(b[0]-a[0])*kx,ay=(b[1]-a[1])*ky,px=(P[0]-a[0])*kx,py=(P[1]-a[1])*ky;const L2=ax*ax+ay*ay||1;let u=Math.max(0,Math.min(1,(px*ax+py*ay)/L2));const dx=px-u*ax,dy=py-u*ay,d=Math.hypot(dx,dy),seg=Math.sqrt(L2);if(!best||d<best.d)best={li,d,f:(acc+u*seg)/tot};acc+=seg}});return best}
+function recKPI(P){const n=P.length;const inL=new Array(n).fill(-1),lifts=[];let i=0;
+ while(i<n){const p0=liftProj(P[i]);if(!p0||p0.d>45){i++;continue}let j=i,fmin=p0.f,fmax=p0.f;let dir=0,zmax=P[i][2],flast=p0.f;while(j+1<n){const q=liftProj(P[j+1],p0.li);if(!q||q.d>45)break;const z=P[j+1][2];if(z!=null&&zmax!=null&&z<zmax-12)break;if(!dir&&Math.abs(q.f-p0.f)>0.04)dir=Math.sign(q.f-p0.f);if(dir&&(q.f-flast)*dir<-0.03)break;j++;flast=q.f;if(z!=null)zmax=zmax==null?z:Math.max(zmax,z);fmin=Math.min(fmin,q.f);fmax=Math.max(fmax,q.f)}
+  const dz=(P[j][2]!=null&&P[i][2]!=null)?P[j][2]-P[i][2]:null;const dur=(P[j][3]-P[i][3])/1000;
+  if(fmax-fmin>=0.45&&j>i&&dur>=40&&(dz==null||dz>15||D.lifts[p0.li][0].length&&Math.abs(dz)>15)){lifts.push({li:p0.li,n:D.lifts[p0.li][1]||'Lift',t:P[i][3]});for(let k=i;k<=j;k++)inL[k]=p0.li}
+  i=j+1}
+ let km=0,kmSki=0,dn=0,up=0,vmax=0,tSki=0,maxA=-1e9,runs=0,wasL=true,ref=P.length?P[0][2]:null;
+ for(let k=0;k<n;k++){const p=P[k];if(p[2]!=null&&p[2]>maxA)maxA=p[2];if(p[4]!=null&&inL[k]<0&&p[4]>vmax&&p[4]<140)vmax=p[4];if(!k)continue;const a=P[k-1],d=dm(a,p),dt=(p[3]-a[3])/1000;km+=d;
+  if(inL[k]<0){kmSki+=d;if(dt>0&&dt<=30)tSki+=dt;if(p[4]==null&&dt>=2&&dt<=20){const v=d/dt*3.6;if(v>vmax&&v<120)vmax=v}if(wasL){runs++;wasL=false}}else wasL=true;
+  if(p[2]!=null){if(ref==null)ref=p[2];const dz=p[2]-ref;if(Math.abs(dz)>=4){if(dz<0&&inL[k]<0)dn-=dz;else if(dz>0)up+=dz;ref=p[2]}}}
+ const dur=n?(P[n-1][3]-P[0][3])/1000:0;return {dur,km:km/1000,kmSki:kmSki/1000,dn,up,vmax,vavg:tSki>60?kmSki/tSki*3.6:0,lifts,runs:lifts.length?runs:(kmSki>200?1:0),maxA:maxA>-1e9?maxA:null}}
+function kpiHtml(k,big){const f=x=>Math.round(x).toLocaleString('de-DE');const c=(v,l)=>`<li><b>${v}</b><span>${l}</span></li>`;
+ const cnt={};for(const l of k.lifts)cnt[l.n]=(cnt[l.n]||0)+1;
+ return `<ul class="kpi">${c(f(k.dn)+' m','Höhenmeter Abfahrt')}${c(f(k.vmax)+' km/h','Topspeed')}${c((k.km).toFixed(1).replace('.',',')+' km','Strecke gesamt')}${c(k.lifts.length,'Liftfahrten')}${big?c(k.kmSki.toFixed(1).replace('.',',')+' km','davon auf Ski')+c(k.runs,'Abfahrten')+c(f(k.vavg)+' km/h','Ø auf Ski')+c(fmtHM(k.dur)+' h','Dauer')+(k.maxA!=null?c(f(k.maxA)+' m','höchster Punkt'):''):''}</ul>${big&&k.lifts.length?`<p class="lv">Lifte: ${Object.entries(cnt).map(([n,c])=>esc(n)+(c>1?' ×'+c:'')).join(', ')}</p>`:''}`}
+function recBar(){const el=document.getElementById('recBar');if(!el)return;if(!REC.on){el.hidden=true;return}el.hidden=false;const dur=(Date.now()-REC.t0)/1000;
+ const k=recKPI(REC.pts);el.innerHTML=`<div class="rb"><span class="dot" aria-hidden="true"></span><span class="tx"><b>Aufzeichnung · ${fmtHM(dur)} h</b><span>${Math.round(k.dn).toLocaleString('de-DE')} Hm ab · max ${Math.round(k.vmax)} km/h · ${k.km.toFixed(1).replace('.',',')} km · ${k.lifts.length} Lifte${REC.err?' · '+esc(REC.err):REC.pts.length?'':' · warte auf GPS …'}</span></span><button id="bRecStop">Stopp</button></div>`;
+ document.getElementById('bRecStop').onclick=()=>{if(confirmStop())recStop()}}
+const confirmStop=()=>true;
+setInterval(()=>{if(REC.on)recBar()},30000);
+function recGpx(r){if(!r)return;const x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Skinavi" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Skinavi ${esc(r.name)} ${new Date(r.t0).toLocaleDateString('de-DE')}</name><trkseg>`+r.pts.map(p=>`<trkpt lat="${p[1]}" lon="${p[0]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${new Date(p[3]).toISOString()}</time></trkpt>`).join('')+`</trkseg></trk></gpx>`;
+ const f=new File([x],`skinavi-${r.reg}-${new Date(r.t0).toISOString().slice(0,10)}.gpx`,{type:'application/gpx+xml'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Skinavi-Aufzeichnung'}).catch(()=>{})}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()}}
+function recListHtml(){const L=recLoad();if(!L.length)return '';return `<details class="lv" style="margin-top:8px"${REC.justStopped?' open':''}><summary><b>Aufzeichnungen & Statistik (${L.length})</b></summary><ul class="hll">${L.map((r,i)=>{const k=r.k||recKPI(r.pts);return `<li class="hlc" style="flex-wrap:wrap"><span class="tx"><b>${esc(r.name)} · ${new Date(r.t0).toLocaleDateString('de-DE')} ${new Date(r.t0).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</b><span>${fmtHM(k.dur)} h · ${k.lifts.length} Lifte · ${k.runs} Abfahrten</span></span><button class="add" data-gpx="${i}" aria-label="Als GPX teilen">⇪</button><button class="add" data-rdel="${i}" aria-label="Löschen">✕</button><div style="flex-basis:100%">${kpiHtml(k,true)}</div></li>`}).join('')}</ul></details>`}
 /* ---- Live-Status (Intermaps) & Wetter (Open-Meteo) ---- */
 let LIVE={closed:null,lifts:{},runs:{},t:null,nl:0,ol:0,nr:0,or:0,cl:[],err:null};
 const todayUTC=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};
@@ -452,7 +496,7 @@ function planUI(){
  ${dirty?`<div class="savebar"><button class="btn primary" id="bSave">${hasR?`Für Tag ${CUR+1} speichern`:`Tag ${CUR+1} leeren`}</button><button class="lnk" id="bDiscard">${saved?'Änderungen verwerfen':'Verwerfen'}</button></div>`:''}
  ${tl}${segList(ok)}
   <div class="actions"><button class="btn ghost" id="bAdd">+ Piste</button><button class="btn ghost" id="bHut">+ Hütte</button><button class="btn ${dirty?'dark':'primary'}" id="bGo"${ok?'':' disabled'}>Los geht's</button></div>
- <button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>${saved&&!dirty?`<button class="demo" id="bClear">Runde von Tag ${CUR+1} entfernen</button>`:''}
+ <button class="btn ghost" id="bRec" style="width:100%;margin-top:8px">${REC.on?'Aufzeichnung läuft …':'● Nur aufzeichnen (ohne Tour)'}</button>${recListHtml()}<button class="demo" id="bDemo2"${ok?'':' disabled'}>Demo-Fahrt ansehen</button>${saved&&!dirty?`<button class="demo" id="bClear">Runde von Tag ${CUR+1} entfernen</button>`:''}
  <details class="opts"><summary>Einstellungen</summary><div class="grid"><label>Start<select id="sFrom">${opt(PLACES.map(p=>p[0]),PL.from)}</select></label><label>Ziel<select id="sTo">${opt(PLACES.map(p=>p[0]),PL.to)}</select></label><label>Datum Tag ${CUR+1}<select id="sDate">${Array.from({length:12},(_,o)=>`<option value="${o-1}"${o-1===WEEK[CUR].date?' selected':''}>${dLabel(o-1)}</option>`).join('')}</select></label><label>Pisten<select id="sLvl">${opt(['nur leichte','leicht + mittel','alle'],PL.lvl)}</select></label></div><label style="display:none"></label><label class="chk"><input type="checkbox" id="sSun"${PL.sun?' checked':''}>Sonnige Pisten bevorzugen</label><p class="note">Tipp: Piste, Lift oder Hütte auf der Karte antippen, um sie als Ziel zu wählen. Fahrzeiten ohne Pausen, Liftschluss vorerst 16:30.</p><button class="btn" id="bHotel" style="width:100%;margin:6px 0">Hotel-Standort auf der Karte setzen</button><button class="btn" id="bShare" style="width:100%;margin-top:6px">Wochenplan auf anderes Gerät übertragen</button><p class="note">Die Woche wird auf diesem Gerät gespeichert. Mit dem Link übernimmst du sie z. B. vom iPad aufs Handy.</p></details>`;
  sFrom.onchange=e=>{PL.from=+e.target.value;up()};
  sDate.onchange=e=>{WEEK[CUR].date=+e.target.value;saveWeek();planUI()};bShare.onclick=shareWeek;bHotel.onclick=()=>{PICK=true;map.removeLayer(base);map.removeLayer(hutLayer);document.body.classList.add('picking');pickBar.hidden=false;map.setView([PLACES[0][2],PLACES[0][1]],17)};
@@ -464,7 +508,7 @@ function planUI(){
  {const d=document.getElementById('segd');if(d){d.open=OPENSEG;d.ontoggle=()=>{OPENSEG=d.open}}}
  bAdd.onclick=()=>{HLM='hl';hlv.classList.add('open');hlUI()};
  bHut.onclick=()=>{HLM='hut';hlv.classList.add('open');hlUI()};
- bGo.onclick=()=>startNav(false);bDemo2.onclick=()=>startNav(true);
+ bGo.onclick=()=>startNav(false);bDemo2.onclick=()=>startNav(true);bRec.onclick=()=>{if(!REC.on)recStart()};for(const b of pPlan.querySelectorAll('[data-gpx]'))b.onclick=()=>recGpx(recLoad()[+b.dataset.gpx]);for(const b of pPlan.querySelectorAll('[data-rdel]'))b.onclick=()=>{const L=recLoad();L.splice(+b.dataset.rdel,1);recSave(L);planUI()};
  if(PL.res&&routeLayer.getLayers().length)map.fitBounds(L.featureGroup(routeLayer.getLayers()).getBounds(),{paddingTopLeft:[20,70],paddingBottomRight:[20,20]});
 }
 function hutSun(h,t){if(!h.sun)return null;const i=Math.min(32,Math.max(0,Math.round((t-510)/15)));const on=h.sun[i]==='1';let j=i;while(j<32&&h.sun[j+1]===h.sun[i])j++;const tt=510+(j+1)*15;
@@ -605,7 +649,7 @@ function startNav(demo){
  try{speechSynthesis.speak(new SpeechSynthesisUtterance(''))}catch(e){}
  NAV.isDemo=!!demo;if(demo){NAV.dAlong=0;const total=RP.length?RP[RP.length-1].cum+RP[RP.length-1].len:0;clearInterval(NAV.demo);
   NAV.demoTick=()=>{const along=NAV.dAlong;if(along>=total){clearInterval(NAV.demo);return}let s=RP.find(x=>x.cum+x.len>=along);const u=(along-s.cum)/(s.len||1);onPos([s.a[0]+(s.b[0]-s.a[0])*u,s.a[1]+(s.b[1]-s.a[1])*u],s.t)};NAV.demo=setInterval(()=>{NAV.dAlong+=60;NAV.demoTick()},700)}
- else if(navigator.geolocation){NAV.watch=navigator.geolocation.watchPosition(p=>onPos([p.coords.longitude,p.coords.latitude]),err=>{NAV.err='GPS nicht verfügbar: '+err.message;navUI()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
+ else if(navigator.geolocation){if(!REC.on)recStart(true);NAV.watch=navigator.geolocation.watchPosition(p=>onPos([p.coords.longitude,p.coords.latitude]),err=>{NAV.err='GPS nicht verfügbar: '+err.message;navUI()},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
  navUI()}
 function stopNav(){NAV.on=false;NAV.isDemo=false;clearInterval(NAV.demo);if(NAV.watch!=null)navigator.geolocation.clearWatch(NAV.watch);NAV.watch=null;NAV.follow=false;if(NAV.hutMk)NAV.hutMk.clearLayers();NAV.dropped=null;plan();draw();navUI();planUI()}
 function onPos(p,simT){NAV.pos=p;NAV.simT=simT;
